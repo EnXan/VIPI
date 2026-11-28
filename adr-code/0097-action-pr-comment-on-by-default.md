@@ -26,9 +26,8 @@ permission, and the scan's exit code is unchanged.
   ADR 0076 the change alone would fit a minor release: the comment never
   changes findings or exit codes, and workflows without the permission get one
   warning per run.
-- VIPI's own workflow grants `pull-requests: write` and sets
-  `pr-comment: "true"`, because it pins `vipi-action` `v2.0.0`, where the
-  default is still off.
+- VIPI's own workflow uses `vipi-action` `v5.0.0` and grants
+  `pull-requests: write`; it relies on the default and sets no `pr-comment`.
 
 ## Alternatives
 
