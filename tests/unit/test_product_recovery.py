@@ -342,6 +342,99 @@ def test_clear_quality_signals_skip_every_decision_request(tmp_path, monkeypatch
     assert result["cost"]["estimated_usd"] == 0
 
 
+@pytest.mark.parametrize(
+    "candidate, outcome, expected_text, expected_calls",
+    [
+        ("NEW WORDS", "improved", "KEEP", ["assessment"]),
+        ("KEEP NEW WORDS", "equivalent", "KEEP", ["assessment", "comparison"]),
+        (
+            "KEEP NEW WORDS",
+            "improved",
+            "KEEP NEW WORDS",
+            ["assessment", "comparison", "assessment"],
+        ),
+    ],
+)
+def test_upscale_checks_token_retention_before_visual_review(
+    tmp_path, monkeypatch, candidate, outcome, expected_text, expected_calls
+):
+    source = tmp_path / "source.png"
+    Image.new("RGB", (128, 96), "white").save(source)
+
+    class Engine:
+        def recognize(self, image):
+            text = candidate if image.width == 256 else "KEEP"
+            return {
+                "text": text,
+                "regions": [
+                    {
+                        "text": text,
+                        "confidence": 0.99,
+                        "polygon": [[10, 10], [90, 10], [90, 40], [10, 40]],
+                    }
+                ],
+            }
+
+    def response(**choices):
+        return {
+            "response": {
+                "answers": {
+                    name: {"type": "choice", "choice": choice, "confidence": 0.9}
+                    for name, choice in choices.items()
+                }
+            },
+            "estimated_usd": 0.01,
+        }
+
+    calls = []
+
+    class Decider:
+        provider = "openai-decisions"
+        model = "fixture"
+
+        def assess(self, original, attempt, directory):
+            calls.append("assessment")
+            return response(
+                completeness="complete", reviewability="sufficient", repair="none"
+            )
+
+        def compare(self, original, incumbent, candidate, directory):
+            calls.append("comparison")
+            return response(comparison=outcome)
+
+    monkeypatch.setattr(
+        "vipi.ocr.recovery.selection.route_extended", lambda *args: {"route": "inspect"}
+    )
+    store = RunStore(tmp_path / "runs", "ppocr-v6-tiny")
+    result = recovery_pipeline.extract(
+        source, "ppocr-v6-tiny", engine=Engine(), decider=Decider(), store=store
+    )
+
+    assert result["text"] == expected_text
+    assert result["selection"]["ocr_incomplete"] is False
+    assert calls == expected_calls
+    assert result["cost"]["selection_api_calls"] == len(expected_calls)
+    assert [step["view_id"] for step in result["variants"][1:]] == [
+        "bicubic-2x",
+        "lanczos-1.5x",
+    ]
+    comparisons = [
+        decision
+        for decision in result["selection"]["decisions"]
+        if decision["kind"] == "upscale_comparison"
+    ]
+    if "comparison" in expected_calls:
+        assert len(comparisons) == 1 and comparisons[0]["comparison"] == outcome
+    else:
+        assert not comparisons
+        attempts = json.loads((store.directory / "attempts.json").read_text())
+        assert attempts[1]["review"] == result["variants"][1]["review"] == {
+            "comparison": "skipped_retention",
+            "incumbent": "0001",
+            "lost_confident_tokens": ["keep"],
+        }
+
+
 @pytest.mark.parametrize("window", [None, 4])
 def test_chunked_local_attention_retains_the_full_causal_context(window):
     import torch
