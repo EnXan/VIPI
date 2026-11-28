@@ -10,6 +10,7 @@ from dataclasses import dataclass
 import pyexpat
 from xml.sax.saxutils import escape, quoteattr
 
+from .content_credentials import NAMESPACE as C2PA_NAMESPACE, manifest_text
 from .text import (
     SVG_MEDIA_TYPE,
     decode_text,
@@ -81,6 +82,14 @@ class SvgDocument:
     size_attributes: dict
     removed_references: tuple[str, ...]
     features: tuple[str, ...]
+
+
+@dataclass
+class _Element:
+    name: str
+    namespace: str | None
+    namespace_changes: list[tuple[str, str | None]]
+    c2pa_manifest: bool
 
 
 def local_name(name):
@@ -157,6 +166,7 @@ class _Reader:
         self.run = []  # character data since the last tag, for the markup
         self.text_run = []  # character data of the current line of text
         self.stack = []
+        self.namespaces = {}
         self.markup = []
         self.removed = []
         self.features = set()
@@ -185,17 +195,18 @@ class _Reader:
         self.markup.append(escape("".join(self.run)))
         self.run.clear()
 
-    def flush(self):
+    def flush(self, *, c2pa_manifest=False):
         """End the current line of text at a non-inline element boundary."""
         self.flush_markup()
         raw = "".join(self.text_run)
         self.text_run.clear()
-        if self.stack and self.stack[-1] == "style":
+        if self.stack and self.stack[-1].name == "style":
             if embeds_font(raw):
                 self.features.add("embedded_font")
             if "@keyframes" in raw.lower():
                 self.features.add("animation")
-        self.add_text(raw)
+        parsed = manifest_text(raw) if c2pa_manifest else None
+        self.add_text(raw if parsed is None else parsed)
 
     def add_text(self, text):
         text = expand_data_uris(text, self.nested_text).strip()
@@ -221,26 +232,48 @@ class _Reader:
         local = local_name(name)
         if not self.stack:
             self.check_root(name, attributes)
+        else:
+            self.stack[-1].c2pa_manifest = False
         if local in INLINE_TEXT_ELEMENTS:
             self.flush_markup()
         else:
             self.flush()
         self.note_element(local)
         kept = []
+        namespace_changes = []
         for key, value in zip(attributes[::2], attributes[1::2]):
+            if key == "xmlns" or key.startswith("xmlns:"):
+                prefix = key[6:]
+                namespace_changes.append((prefix, self.namespaces.get(prefix)))
+                self.namespaces[prefix] = value
             value = self.attribute(local, key, value)
             if value is not None:
                 kept.append(f" {key}={quoteattr(value)}")
         self.markup.append(f"<{name}{''.join(kept)}>")
-        self.stack.append(local)
+        prefix = name.rsplit(":", 1)[0] if ":" in name else ""
+        namespace = self.namespaces.get(prefix, "" if prefix else None)
+        parent = self.stack[-1] if self.stack else None
+        is_manifest = (
+            namespace == C2PA_NAMESPACE
+            and local == "manifest"
+            and parent is not None
+            and parent.name == "metadata"
+            and parent.namespace in {SVG_NAMESPACE, self.stack[0].namespace}
+        )
+        self.stack.append(_Element(local, namespace, namespace_changes, is_manifest))
 
     def end(self, name):
-        local = local_name(name)
-        if local in INLINE_TEXT_ELEMENTS:
+        element = self.stack[-1]
+        if element.name in INLINE_TEXT_ELEMENTS:
             self.flush_markup()
         else:
-            self.flush()
+            self.flush(c2pa_manifest=element.c2pa_manifest)
         self.stack.pop()
+        for prefix, previous in element.namespace_changes:
+            if previous is None:
+                del self.namespaces[prefix]
+            else:
+                self.namespaces[prefix] = previous
         self.markup.append(f"</{name}>")
 
     def check_root(self, name, attributes):
@@ -307,10 +340,14 @@ class _Reader:
         return f"data:{SVG_MEDIA_TYPE};base64,{markup}"
 
     def comment(self, data):
+        if self.stack:
+            self.stack[-1].c2pa_manifest = False
         self.flush()
         self.add_text(data)
 
     def instruction(self, target, data):
+        if self.stack:
+            self.stack[-1].c2pa_manifest = False
         self.flush()
         self.add_text(f"{target} {data}")
 

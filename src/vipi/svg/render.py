@@ -16,7 +16,7 @@ from vipi.images import MAX_INPUT_PIXELS
 
 # SVG has no native pixel resolution; diagrams use 10–12 px labels, which 1x
 # leaves at the edge of local OCR. Browsers on HiDPI screens draw at 2x
-# (ADR 0078).
+# (ADR 0101).
 RENDER_SCALE = 2.0
 CSS_DPI = 96.0
 DEFAULT_FONT_SIZE = 16.0

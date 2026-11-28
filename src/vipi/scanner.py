@@ -20,7 +20,7 @@ def scan_image(image, *, options=None, session=None, provider=None, on_event=Non
     """Scan an image path or bytes and return a typed scan result.
 
     An `.svg` path is rendered for OCR, and its source text is checked as a
-    second reading (ADR 0078). For a raster image, the text in its metadata is
+    second reading (ADR 0101). For a raster image, the text in its metadata is
     the second reading (ADR 0083). QR and barcode payloads in the scanned
     raster are a further reading (ADR 0084). An image with transparent pixels
     is also scanned on black and with alpha dropped (ADR 0085). OpenStego text

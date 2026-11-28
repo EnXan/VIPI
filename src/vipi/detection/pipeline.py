@@ -281,7 +281,7 @@ def detect_ocr(
 ):
     """Use a typed OCR result directly; persistence follows its artifact location.
 
-    ``source_text`` adds an SVG source reading (ADR 0078), ``metadata_text``
+    ``source_text`` adds an SVG source reading (ADR 0101), ``metadata_text``
     an image metadata reading (ADR 0083) and ``barcode_text`` decoded code
     payloads (ADR 0084). ``openstego_texts`` maps each OpenStego layout to its
     reading (ADRs 0088 and 0089). ``lsb_text`` holds candidates from the

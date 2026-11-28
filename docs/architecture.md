@@ -23,7 +23,7 @@ the research web UI are not included in the wheel.
 | `vipi.inputs` | File discovery and immutable Git branch-diff inputs |
 | `vipi.images` | Raster decoding and preparation for hosted image decisions |
 | `vipi.transparency` | White, black and raw-colour views of images with transparent pixels ([ADR 0085](../adr-code/0085-transparency-views.md)) |
-| `vipi.svg` | SVG source text, the render-safe copy and resvg rendering ([ADR 0078](../adr-code/0078-svg-inputs.md)) |
+| `vipi.svg` | SVG source text, embedded C2PA text extraction and resvg rendering ([ADR 0101](../adr-code/0101-svg-inputs-and-content-credentials.md)) |
 | `vipi.openstego` | Legacy OpenStego and RandomLSB headers and payload text in original PNG samples ([ADR 0088](../adr-code/0088-legacy-openstego-reading.md), [ADR 0089](../adr-code/0089-openstego-random-lsb-reading.md)) |
 | `vipi.png_lsb` | Text candidates in declared PNG layouts and optional original sample-pair statistics ([ADR 0090](../adr-code/0090-declared-png-lsb-layouts.md), [ADR 0091](../adr-code/0091-png-lsb-statistics.md)) |
 | `vipi.ocr` | Transformations, OCR engines, assembly and reusable model sessions |

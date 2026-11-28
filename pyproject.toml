@@ -1,6 +1,6 @@
 [project]
 name = "vipi-scanner"
-version = "0.22.0"
+version = "0.22.1"
 description = "Detect visual prompt injections in images with OCR, a Python CLI, and a GitHub Action"
 readme = "README.md"
 license = "Apache-2.0"
@@ -46,6 +46,7 @@ ocr = [
     "wordfreq>=3.1.1,<4",
     "resvg-py==0.5.0",
     "zxing-cpp==3.1.1",
+    "c2pa-python==0.39.0",
 ]
 ocr-cuda = [
     "numpy==1.26.4",
@@ -58,6 +59,7 @@ ocr-cuda = [
     "wordfreq>=3.1.1,<4",
     "resvg-py==0.5.0",
     "zxing-cpp==3.1.1",
+    "c2pa-python==0.39.0",
 ]
 test = ["fonttools==4.68.0", "pytest==8.4.2", "ruff==0.14.0"]
 detector-local = [
