@@ -1599,7 +1599,7 @@ wheels = [
 
 [[package]]
 name = "vipi-scanner"
-version = "0.22.1"
+version = "0.23.0"
 source = { editable = "." }
 dependencies = [
     { name = "python-dotenv" },
@@ -1607,6 +1607,9 @@ dependencies = [
 ]
 
 [package.optional-dependencies]
+cua = [
+    { name = "mcp" },
+]
 detector-local = [
     { name = "accelerate" },
     { name = "huggingface-hub" },
@@ -1668,6 +1671,7 @@ requires-dist = [
     { name = "huggingface-hub", marker = "extra == 'detector-local'", specifier = ">=1.32.0" },
     { name = "huggingface-hub", marker = "extra == 'research'", specifier = ">=1.32.0" },
     { name = "jsonschema", marker = "extra == 'research'", specifier = ">=4.26.0" },
+    { name = "mcp", marker = "extra == 'cua'", specifier = ">=2.3.0,<3" },
     { name = "mcp", marker = "extra == 'research'", specifier = ">=2.3.0" },
     { name = "numpy", marker = "extra == 'ocr'", specifier = "==1.26.4" },
     { name = "numpy", marker = "extra == 'ocr-cuda'", specifier = "==1.26.4" },
@@ -1703,7 +1707,7 @@ requires-dist = [
     { name = "zxing-cpp", marker = "extra == 'ocr'", specifier = "==3.1.1" },
     { name = "zxing-cpp", marker = "extra == 'ocr-cuda'", specifier = "==3.1.1" },
 ]
-provides-extras = ["ocr", "ocr-cuda", "test", "detector-local", "research"]
+provides-extras = ["ocr", "ocr-cuda", "test", "detector-local", "research", "cua"]
 
 [[package]]
 name = "wcwidth"
