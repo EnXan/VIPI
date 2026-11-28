@@ -61,7 +61,8 @@ and left the worker and its resource tracker running as orphans.
 - Weights load with one thread. On the M4 Pro, Clef-Flash (760 tensors) took
   about 4 s per load with threads (162–173 tensors/s) and 5–6 s sequentially
   (126–140 tensors/s), from the transformers progress bars in the run log. A
-  scan loads each model once; the benchmark loads it once per four images.
+  scan loads each model once; the benchmark loaded it once per four images (one worker per configuration since
+  [ADR 0103](0103-one-benchmark-worker-per-configuration.md)).
   Inference per image is unchanged.
 - A user who sets `HF_DEACTIVATE_ASYNC_LOAD` explicitly keeps that value.
 - An interrupted benchmark leaves no worker processes behind.

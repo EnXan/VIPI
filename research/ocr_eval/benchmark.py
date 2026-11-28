@@ -423,8 +423,10 @@ def retain_interrupted_progress(directory):
 def run_configuration(
     directory, configuration, rows, cancel=None, provenance_record=None, reuse_from=None
 ):
-    """Recycle local workers every four images, retaining crashes as failed attempts.
+    """Scan the remaining images in one worker (ADR 0103).
 
+    A worker that exits early leaves its image in progress as a failed
+    attempt; a new worker then continues with the images still unrecorded.
     Setting ``cancel`` (a threading.Event) stops the worker; the image in
     progress stays unrecorded and is scanned again on resume. With
     ``reuse_from`` (a folder of evaluation runs) and the run's
@@ -459,12 +461,12 @@ def run_configuration(
     started = time.perf_counter()
     context = multiprocessing.get_context("spawn")
     while remaining:
-        chunk = remaining[:4] if is_local(configuration) else remaining
-        chunk_reuse = {
-            row["key"]: reuse[row["key"]] for row in chunk if row["key"] in reuse
+        pending_reuse = {
+            row["key"]: reuse[row["key"]] for row in remaining if row["key"] in reuse
         }
         process = context.Process(
-            target=worker, args=(str(directory), configuration, chunk, chunk_reuse)
+            target=worker,
+            args=(str(directory), configuration, remaining, pending_reuse),
         )
         worker_started = time.perf_counter()
         process.start()
@@ -585,7 +587,7 @@ def main(argv=None, cancel=None):
         "selection_filter": selection_filter,
         "evaluation_policy": evaluation_policy(),
         "configurations": {name: CONFIGURATIONS[name] for name in args.configuration},
-        "protocol": "Sequential images/configurations; local-only workers restart every four images for observed MPS memory growth; no reference access during inference; no benchmark-level retries.",
+        "protocol": "Sequential images/configurations; one worker per configuration, replaced only after an early exit; no reference access during inference; no benchmark-level retries.",
     }
     path = directory / "manifest.json"
     if path.exists():
