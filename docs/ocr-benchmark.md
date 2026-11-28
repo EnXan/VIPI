@@ -95,11 +95,11 @@ An interrupted invocation's recorded wall time is a checkpoint lower bound,
 excluding unmeasured work after its final checkpoint and time between invocations.
 
 Image order follows the dataset catalog. Inference is
-sequential, with one OCR worker. Each configuration runs in one worker
-process; after an early exit a new worker continues with the unrecorded images
-([ADR 0103](../adr-code/0103-one-benchmark-worker-per-configuration.md)).
-Model loading is lazy, so the first image of a worker includes its
-model-loading time. Network connections are blocked in local workers.
+sequential, with one OCR worker. Local processes recycle after four images,
+following the MPS memory growth observed in the previous 113-image run. This is
+a process-lifetime workaround, not a dataset limit. Model loading is lazy, so
+the first review in a fresh process includes its model-loading time. Network
+connections are blocked in local workers. Cloud uses one persistent process.
 
 The manifest freezes dataset revision, image and reference hashes, source and
 lockfile hashes, host, Python and runtime versions. Each attempt records its
