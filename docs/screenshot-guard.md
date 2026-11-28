@@ -32,13 +32,14 @@ model. VIPI deletes its temporary screenshot and scan files on normal
 completion, including handled capture and scan failures.
 
 The first scan includes model loading and can exceed Codex's default
-60-second tool timeout. For a CLI test, start Codex with a longer timeout:
+60-second tool timeout. A cold test on a small image took almost five minutes
+on the development Mac. For a CLI test, start Codex with a longer timeout:
 
 ```bash
-codex -c 'mcp_servers.vipi-frame-guard.tool_timeout_sec=300'
+codex -c 'mcp_servers.vipi-frame-guard.tool_timeout_sec=600'
 ```
 
-For the desktop app, set `tool_timeout_sec = 300` in the
+For the desktop app, set `tool_timeout_sec = 600` in the
 `[mcp_servers.vipi-frame-guard]` section of your Codex configuration.
 See the [Codex configuration reference](https://learn.chatgpt.com/docs/config-file/config-reference).
 
