@@ -1,11 +1,43 @@
-# Screenshot guard on macOS
+# Screenshot guard
+
+## Automatic scanning in Codex or Claude Code
+
+From the VIPI checkout, run one setup command for your client:
+
+```bash
+uv run --locked --extra ocr --extra detector-local --extra cua python -m vipi.cua_hook install codex
+uv run --locked --extra ocr --extra detector-local --extra cua python -m vipi.cua_hook install claude
+```
+
+Setup prepares pinned PP-OCRv6 Tiny and Wolf Defender small models, registers
+the local stdio server and adds a synchronous `PostToolUse` hook. The first
+setup may download model files. Scans run locally and need no API key.
+Start a new local session. In Codex, review and trust the VIPI hook when
+prompted. Enable your client's built-in Computer Use if it is currently off.
+
+Use Computer Use as usual. VIPI checks image blocks returned by
+`mcp__cua_repl__js` in Codex and the built-in `computer-use` MCP server in
+Claude Code. The hook uses the host's screenshot and requires no separate
+screen recording permission. It runs one native OCR pass per raster view and
+uses VIPI's existing metadata, barcode, OpenStego and detector checks. Image
+bytes and OCR text are kept in memory.
+
+A finding, incomplete scan or VIPI scan timeout returns a text replacement.
+VIPI allows 55 seconds for one tool result, including all of its image blocks.
+The host hook allows 60 seconds to leave five seconds for dispatch and delivery.
+If the MCP connection or handler itself fails, the tested clients can still
+forward the original result. The hook covers the matched tool results.
+Detection quality on full Computer Use sessions still needs evaluation.
+See [ADR 0103](../adr-code/0103-computer-use-screenshot-hooks.md).
+
+## Capture and scan the main display manually
 
 The local MCP tool `guarded_screenshot` captures the main display and runs
 VIPI's full local Speed scan with d1. A completed scan without a finding
 returns the original PNG. A finding, capture failure or incomplete scan
 returns a short status without image bytes or extracted text.
 
-## Set up from the repository
+### Set up the manual macOS tool
 
 Run these commands from the repository root:
 
@@ -43,7 +75,7 @@ For the desktop app, set `tool_timeout_sec = 600` in the
 `[mcp_servers.vipi-frame-guard]` section of your Codex configuration.
 See the [Codex configuration reference](https://learn.chatgpt.com/docs/config-file/config-reference).
 
-## Coverage
+### Manual capture coverage
 
 The check applies to images returned by `guarded_screenshot`. Built-in
 computer-use tools, other MCP servers, shell captures and image uploads have

@@ -31,7 +31,7 @@ jobs:
         run: test "${GITHUB_REF_NAME#v}" = "$(uv version --short)"
 
       - name: Install project dependencies
-        run: uv sync --locked --extra ocr --extra detector-local --extra research --extra test
+        run: uv sync --locked --extra ocr --extra detector-local --extra research --extra test --extra cua
 
       - name: Lint
         run: uv run --locked ruff check src/vipi research tests

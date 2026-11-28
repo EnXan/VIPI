@@ -27,7 +27,7 @@ From the repository root, install the project and the dependencies used by the
 development checks:
 
 ```bash
-uv sync --extra ocr --extra detector-local --extra research --extra test
+uv sync --extra ocr --extra detector-local --extra research --extra test --extra cua
 ```
 
 See [Development](docs/development.md) for available commands and setup details.

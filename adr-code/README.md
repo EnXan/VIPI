@@ -73,6 +73,7 @@ Temporary planning and review queues belong in `.llm-plans/`.
 | [0100](0100-editor-adds-to-the-dataset.md) | **Add to dataset** in the Editor writes the image into `research/dataset` as an unreviewed entry with the editor's label, known obfuscation and visible text as OCR reference; a dialog asks for the content type and confirms source and license |
 | [0101](0101-svg-inputs-and-content-credentials.md) | SVG source and safe rendering, with structured text from embedded C2PA manifests (replaces 0078, amends 0003 and 0071) |
 | [0102](0102-guarded-macos-screenshots.md) | Local MCP screenshot capture releases the original PNG after a completed Speed scan with no finding |
+| [0103](0103-computer-use-screenshot-hooks.md) | Automatic local MCP hook scans the host's Computer Use screenshot with a bounded single-pass check |
 
 When revising an agreed decision, write its replacement with a summary of the
 old ADR (identifier, decision, rationale and reason for revision), then delete

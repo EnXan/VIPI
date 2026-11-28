@@ -14,12 +14,14 @@ the research web UI are not included in the wheel.
 
 ## Product boundaries
 
-![The scanner connects CLI inputs and MCP screenshots to OCR and detection. Cloud detection can also receive the source raster. Research tools import the product package.](../assets/diagrams/vipi-architecture.svg)
+![The scanner connects CLI inputs and captured or hooked MCP screenshots to OCR and detection. Cloud detection can also receive the source raster. Research tools import the product package.](../assets/diagrams/vipi-architecture.svg)
 
 | Module | Owns |
 | --- | --- |
 | `vipi.cli` | Argument parsing, terminal interaction and process exit codes |
 | `vipi.cua` | macOS capture and guarded screenshot delivery over local MCP |
+| `vipi.cua_hook` | Bounded local scans and hook decisions for images from the host's Computer Use tools |
+| `vipi.cua_install` | Registration of the screenshot MCP server and hook in the host configuration |
 | `vipi.scanner` | A shared image scan and sequential scans of selected inputs |
 | `vipi.inputs` | File discovery and immutable Git branch-diff inputs |
 | `vipi.images` | Raster decoding and preparation for hosted image decisions |
@@ -54,8 +56,9 @@ dataset catalog or web application. Model sessions and providers can be reused
 across an image selection. CLI scans save input copies, transformed images and
 reproducible detection artifacts. Partial OCR failures retain their artifact
 location in the report. The [MCP screenshot guard](screenshot-guard.md) uses
-`scan_image()` with a temporary run directory and controls whether a captured
-PNG becomes a tool result.
+`scan_image()` in memory for host tool results and returns a host-specific
+decision. The manual macOS capture tool uses a temporary run directory and
+controls whether a captured PNG becomes a tool result.
 
 The detector's `detect(evidence)` path operates in memory without filesystem
 artifacts. `detect_ocr()` consumes an `OcrResult` directly and persists its checks

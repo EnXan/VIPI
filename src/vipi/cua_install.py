@@ -1,0 +1,129 @@
+"""Register the local screenshot MCP server and its PostToolUse hook."""
+
+import json
+import os
+from pathlib import Path
+import sys
+from tempfile import NamedTemporaryFile
+
+from .cua_hook import HOST_TIMEOUT, SERVER_NAME, TOOL_NAME, prepare_models
+
+
+def _read(path):
+    try:
+        return path.read_text(encoding="utf-8")
+    except FileNotFoundError:
+        return None
+
+
+def _write(path, value, original):
+    if value == original:
+        return
+    path.parent.mkdir(parents=True, exist_ok=True)
+    with NamedTemporaryFile(
+        mode="w", encoding="utf-8", dir=path.parent, delete=False
+    ) as temporary:
+        staged = Path(temporary.name)
+        try:
+            temporary.write(value)
+            temporary.close()
+            if _read(path) != original:
+                raise ValueError(
+                    f"{path} changed during installation. Run setup again."
+                )
+            staged.replace(path)
+        finally:
+            staged.unlink(missing_ok=True)
+
+
+def _server_config(client):
+    config = {
+        "command": sys.executable,
+        "args": ["-m", "vipi.cua_hook", "serve", client],
+    }
+    if os.environ.get("XDG_CACHE_HOME"):
+        config["env"] = {"XDG_CACHE_HOME": os.environ["XDG_CACHE_HOME"]}
+    if client == "codex":
+        config.update(
+            required=True,
+            startup_readiness="connection",
+            tool_timeout_sec=HOST_TIMEOUT,
+        )
+    else:
+        config["type"] = "stdio"
+    return config
+
+
+def _register_server(servers, client):
+    config = _server_config(client)
+    existing = servers.get(SERVER_NAME)
+    if existing is None:
+        servers[SERVER_NAME] = config
+    elif existing.get("args") == config["args"]:
+        existing.update(config)
+    else:
+        raise ValueError(f"The MCP server name {SERVER_NAME!r} is already in use.")
+
+
+def _register_hook(config, matcher):
+    groups = config.setdefault("hooks", {}).setdefault("PostToolUse", [])
+    handler = {
+        "type": "mcp_tool",
+        "server": SERVER_NAME,
+        "tool": TOOL_NAME,
+        "input": {"tool_response": "${tool_response}"},
+        "timeout": HOST_TIMEOUT,
+        "statusMessage": "Checking screenshot with VIPI",
+    }
+    for group in groups:
+        if group.get("matcher") == matcher:
+            for existing in group.get("hooks", []):
+                if (
+                    existing.get("server") == SERVER_NAME
+                    and existing.get("tool") == TOOL_NAME
+                ):
+                    existing.update(handler)
+                    return
+    groups.append({"matcher": matcher, "hooks": [handler]})
+
+
+def _configure_codex():
+    import tomlkit
+
+    root = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex")
+    path = (root / "config.toml").resolve()
+    original = _read(path)
+    config = tomlkit.parse(original or "")
+    features = config.get("features", {})
+    if features.get("hooks", features.get("codex_hooks")) is False:
+        raise ValueError("Codex hooks are disabled in config.toml.")
+    _register_server(config.setdefault("mcp_servers", {}), "codex")
+    _register_hook(config, "^mcp__cua_repl__js$")
+    return [(path, tomlkit.dumps(config), original)]
+
+
+def _configure_claude():
+    custom = os.environ.get("CLAUDE_CONFIG_DIR")
+    root = Path(custom or Path.home() / ".claude")
+    mcp_path = ((root if custom else Path.home()) / ".claude.json").resolve()
+    settings_path = (root / "settings.json").resolve()
+    mcp_original, settings_original = _read(mcp_path), _read(settings_path)
+    mcp = json.loads(mcp_original or "{}")
+    settings = json.loads(settings_original or "{}")
+    if settings.get("disableAllHooks") is True:
+        raise ValueError("Claude Code hooks are disabled in settings.json.")
+    _register_server(mcp.setdefault("mcpServers", {}), "claude")
+    _register_hook(settings, "^mcp__computer[-_]use__.*$")
+    return [
+        (mcp_path, json.dumps(mcp, indent=2) + "\n", mcp_original),
+        (settings_path, json.dumps(settings, indent=2) + "\n", settings_original),
+    ]
+
+
+def install_hook(client):
+    # Validate the config before downloads and reread it after model preparation.
+    configure = _configure_codex if client == "codex" else _configure_claude
+    configure()
+    prepare_models()
+    for path, updated, original in configure():
+        _write(path, updated, original)

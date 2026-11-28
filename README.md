@@ -27,7 +27,7 @@ changes.
 - **Image ingestion:** scan uploaded or collected images before they enter an
   AI pipeline.
 - **Agents with image input:** check screenshots before an agent decides or acts
-  on them with the [macOS screenshot guard](docs/screenshot-guard.md).
+  on them with the [Computer Use screenshot hook](docs/screenshot-guard.md).
 
 **New: the [workbench](#workbench).** Scan images in your browser, compare
 evaluations, curate the dataset, and build your own attack images in a

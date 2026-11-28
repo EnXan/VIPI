@@ -3,7 +3,7 @@
 Use Python 3.12 and uv. From the repository root:
 
 ```bash
-uv sync --extra ocr --extra detector-local --extra research --extra test
+uv sync --extra ocr --extra detector-local --extra research --extra test --extra cua
 ```
 
 `uv run` uses the synchronized `.venv` without activation. Use `uv add` and

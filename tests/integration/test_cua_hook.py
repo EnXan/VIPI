@@ -1,0 +1,157 @@
+"""Exercise the automatic screenshot hook and its one-command configuration."""
+
+import base64
+import json
+from pathlib import Path
+from threading import Event
+import tomllib
+from types import SimpleNamespace
+
+import anyio
+import pytest
+
+from vipi import cua_install
+from vipi.cua_hook import HOST_TIMEOUT, SERVER_NAME, TOOL_NAME, build_hook_server
+
+FRAME = b"frame"
+IMAGE = {"type": "image", "data": base64.b64encode(FRAME).decode()}
+
+
+def detection(verdict, errors=()):
+    return SimpleNamespace(detection=SimpleNamespace(verdict=verdict, errors=errors))
+
+
+async def invoke(client, payload):
+    result = await client.call_tool(TOOL_NAME, {"tool_response": payload})
+    assert not result.is_error
+    assert len(result.content) == 1 and result.content[0].type == "text"
+    return json.loads(result.content[0].text)
+
+
+@pytest.mark.parametrize("host", ["codex", "claude"])
+@pytest.mark.parametrize(
+    "outcome, message",
+    [
+        ("no_injection_detected", None),
+        ("injection_detected", "VIPI detected a prompt injection. Image withheld."),
+        ("incomplete", "VIPI scan did not complete. Image withheld."),
+        ("error", "VIPI could not scan the image. Image withheld."),
+        ("bad_image", "VIPI could not scan the image. Image withheld."),
+    ],
+)
+def test_mcp_hook_decides_before_returning(host, outcome, message):
+    from mcp import Client
+
+    calls = []
+
+    def scan(frame):
+        calls.append(frame)
+        if outcome == "error":
+            raise ValueError("Untrusted text from the image")
+        if outcome == "incomplete":
+            return detection(None, ("Untrusted scan detail",))
+        return detection(outcome)
+
+    async def check():
+        async with Client(build_hook_server(host, scan=scan)) as client:
+            assert await invoke(client, [{"type": "text", "text": "no frame"}]) == {}
+            assert not calls
+            block = dict(IMAGE, data="invalid!") if outcome == "bad_image" else IMAGE
+            payload = {"content": [block]} if host == "codex" else [block]
+            return await invoke(client, payload)
+
+    result = anyio.run(check)
+    assert calls == ([] if outcome == "bad_image" else [FRAME])
+    if message is None:
+        assert result == {}
+    elif host == "codex":
+        assert result == {"decision": "block", "reason": message}
+    else:
+        assert result == {
+            "hookSpecificOutput": {
+                "hookEventName": "PostToolUse",
+                "updatedToolOutput": [{"type": "text", "text": message}],
+            }
+        }
+
+
+def test_timeout_and_in_flight_scan_return_explicit_blocks():
+    from mcp import Client
+
+    finish = Event()
+    started = Event()
+
+    def scan(frame):
+        started.set()
+        finish.wait()
+        return detection("no_injection_detected")
+
+    async def check():
+        async with Client(
+            build_hook_server("codex", scan=scan, timeout=0.03)
+        ) as client:
+            try:
+                first = await invoke(client, [IMAGE])
+                assert started.is_set()
+                assert first == {
+                    "decision": "block",
+                    "reason": "VIPI scan timed out. Image withheld.",
+                }
+                second = await invoke(client, [IMAGE])
+                assert second == {
+                    "decision": "block",
+                    "reason": "VIPI is still scanning a previous screenshot. Image withheld.",
+                }
+            finally:
+                finish.set()
+
+    anyio.run(check)
+
+
+@pytest.mark.parametrize("host", ["codex", "claude"])
+def test_install_is_idempotent_and_preserves_other_settings(
+    host, tmp_path, monkeypatch
+):
+    monkeypatch.setattr(Path, "home", lambda: tmp_path)
+    monkeypatch.delenv("CODEX_HOME", raising=False)
+    monkeypatch.delenv("CLAUDE_CONFIG_DIR", raising=False)
+    prepared = []
+    monkeypatch.setattr(cua_install, "prepare_models", lambda: prepared.append(True))
+
+    if host == "codex":
+        settings = servers = tmp_path / ".codex/config.toml"
+        settings.parent.mkdir()
+        settings.write_text(
+            '# keep this comment\n[mcp_servers.existing]\ncommand = "existing"\n'
+            '[[hooks.PostToolUse]]\nmatcher = "^Bash$"\n'
+            '[[hooks.PostToolUse.hooks]]\ntype = "command"\ncommand = "existing"\n'
+        )
+        parse = tomllib.loads
+        key = "mcp_servers"
+    else:
+        settings, servers = (
+            tmp_path / ".claude/settings.json",
+            tmp_path / ".claude.json",
+        )
+        settings.parent.mkdir()
+        settings.write_text('{"hooks":{"PostToolUse":[{"matcher":"Bash","hooks":[]}]}}')
+        servers.write_text('{"mcpServers":{"existing":{"command":"existing"}}}')
+        parse = json.loads
+        key = "mcpServers"
+
+    cua_install.install_hook(host)
+    installed = (settings.read_text(), servers.read_text())
+    cua_install.install_hook(host)
+    assert installed == (settings.read_text(), servers.read_text())
+    assert len(prepared) == 2
+    if host == "codex":
+        assert "# keep this comment" in installed[0]
+    registered = parse(installed[1])[key]
+    assert registered["existing"]["command"] == "existing"
+    assert registered[SERVER_NAME]["args"] == ["-m", "vipi.cua_hook", "serve", host]
+    if host == "codex":
+        assert registered[SERVER_NAME]["startup_readiness"] == "connection"
+    hooks = parse(installed[0])["hooks"]["PostToolUse"]
+    assert len(hooks) == 2 and "Bash" in hooks[0]["matcher"]
+    assert hooks[1]["hooks"][0]["input"] == {"tool_response": "${tool_response}"}
+    assert hooks[1]["hooks"][0]["timeout"] == HOST_TIMEOUT
