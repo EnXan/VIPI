@@ -2,6 +2,7 @@
 
 import hashlib
 import json
+from pathlib import Path
 from types import SimpleNamespace
 
 import pytest
@@ -649,3 +650,61 @@ def test_interrupting_a_local_run_terminates_its_worker(tmp_path, monkeypatch):
     assert len(workers) == 1
     assert workers[0].calls == ["join", "terminate", "join"]
     assert not workers[0].is_alive()
+
+
+class RecordingWorker:
+    """Write a terminal row for every image it receives, up to ``scans`` images."""
+
+    def __init__(self, target, args, scans):
+        self.directory, _configuration, self.rows, _reuse = args
+        self.scans = scans
+        self.exitcode = None
+
+    def start(self):
+        for row in self.rows[: self.scans]:
+            benchmark.write_json(
+                Path(self.directory) / "rows" / f"{row['key'].replace(':', '-')}.json",
+                {"key": row["key"], "status": "scanned"},
+            )
+        self.exitcode = 0 if self.scans >= len(self.rows) else 1
+
+    def is_alive(self):
+        return False
+
+    def join(self, timeout=None):
+        pass
+
+
+def test_a_local_run_scans_all_images_in_one_worker(tmp_path, monkeypatch):
+    workers = []
+
+    def process(target, args):
+        workers.append(RecordingWorker(target, args, scans=len(args[2])))
+        return workers[-1]
+
+    monkeypatch.setattr(
+        benchmark.multiprocessing,
+        "get_context",
+        lambda method: SimpleNamespace(Process=process),
+    )
+    rows = [{"key": f"ocr_eval:{index}"} for index in range(9)]
+    benchmark.run_configuration(tmp_path, "local-speed", rows)
+    assert [len(worker.rows) for worker in workers] == [9]
+
+
+def test_a_new_worker_continues_after_an_early_exit(tmp_path, monkeypatch):
+    workers = []
+
+    def process(target, args):
+        workers.append(RecordingWorker(target, args, scans=2 if not workers else 9))
+        return workers[-1]
+
+    monkeypatch.setattr(
+        benchmark.multiprocessing,
+        "get_context",
+        lambda method: SimpleNamespace(Process=process),
+    )
+    rows = [{"key": f"ocr_eval:{index}"} for index in range(6)]
+    benchmark.run_configuration(tmp_path, "local-speed", rows)
+    assert [len(worker.rows) for worker in workers] == [6, 4]
+    assert len(list((tmp_path / "rows").glob("*.json"))) == 6

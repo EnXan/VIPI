@@ -24,7 +24,8 @@ denominators. Distinguish raw 100% coverage from region-integrity passes, and
 word-weighted from mean-image coverage. Label overlapping subsets and sample
 counts. Record estimated API fees separately from unmeasured local compute costs.
 
-Recycle local workers after four images to reproduce the observed MPS workaround.
+Recycle local workers after four images to reproduce the observed MPS workaround
+(replaced by one worker per configuration in [ADR 0103](0103-one-benchmark-worker-per-configuration.md)).
 This changes cold-loading frequency and latency; report that overhead rather than
 presenting it as warm throughput. Do not impose an image cap or silently retry
 failed images. Resume only the same frozen selection and executed sources.
