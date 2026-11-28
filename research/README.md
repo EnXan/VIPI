@@ -53,8 +53,8 @@ also describes that workflow.
 From this source checkout, after downloading the dataset:
 
 Everything below works on the workbench **Dataset** page
-(`uv run python -m research.workbench serve`) in three steps: **Add images**,
-**Label**, **Submit changes**. The commands do the same from a terminal.
+(`uv run python -m research.workbench serve`): **Add images**, label, then
+**Submit N changes**. The commands do the same from a terminal.
 
 1. **Add your images.** On the Dataset page, press **Add images**, choose or
    drop the files and fill in label, content type, source name, license and
@@ -66,19 +66,20 @@ Everything below works on the workbench **Dataset** page
 
    Each image gets an unreviewed entry; identical images already in the
    dataset are skipped. To render new images instead, use the
-   [image generators](curation/README.md#generated-images).
+   [image generators](curation/README.md#generated-images), or build one in
+   the workbench **Editor** and press **Add to dataset** there.
 
-2. **Label them** on the Dataset page: after adding, **Only my changes** is
+2. **Label them** on the Dataset page: after adding, **My changes** is
    ticked and the new entries are listed. Set the classification following
    the [labeling guide](curation/LABELING_GUIDE.md), type everything readable
-   in the image (the OCR reference) and the text the label is about (the
-   payload), check source and license, and mark each entry reviewed. **Balance per
-   content type** shows where benign or attack images are missing; keep each
-   content type at 50 % benign.
+   in the image (the OCR reference) and the key text (the payload: what
+   decides the label), check source and license, and press **✓ Next →** (key `R`) for
+   each entry. **Balance** shows where benign or attack images are missing; keep
+   each content type at 50 % benign.
 
 3. **Check and submit.** Sign in to Hugging Face once in a terminal
    (`uv run hf auth login`; the page never asks for the token). On the Dataset
-   page, **Submit changes** shows how many entries you added, changed and
+   page, **Submit N changes** shows how many entries you added, changed and
    dropped and any conflict, and opens the pull request after you confirm.
    From a terminal:
 
@@ -92,9 +93,13 @@ Everything below works on the workbench **Dataset** page
 
    `upload` sends only your changes: entries you added, changed or dropped
    since your download, applied to the current `main` of the dataset, plus
-   your new images. Others' contributions merged meanwhile stay intact. If
-   someone changed the same entry, it stops and names the conflict; download
-   the new revision and repeat your change.
+   your new images. Others' contributions merged meanwhile stay intact. An
+   entry that `main` already holds in your version (for example after your
+   pull request was merged) is no conflict. When `main` moved on, **Sync with
+   main** in the submit dialog takes it, keeps your changes field by field,
+   fetches new images and moves `research/dataset.json` to it; commit that
+   file to move VIPI to the new revision. If someone changed the same field of
+   the same entry, it stops and names the conflict.
 
 Only the owner or authorized maintainers merge submissions. Images in a public
 PR can be visible before review; do not submit confidential material or real

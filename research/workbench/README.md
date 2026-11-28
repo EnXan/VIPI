@@ -20,6 +20,10 @@ Open [localhost:8000](http://127.0.0.1:8000). `vipi setup` prepares the local
 models; cloud settings need the provider API keys in the environment or
 `.env` instead (see the [CLI guide](../../docs/cli.md)).
 
+The page follows the system's light or dark setting; the **Theme** button in
+the top bar switches between system, light and dark and remembers the choice
+in this browser ([ADR 0098](../../adr-code/0098-workbench-light-and-dark-themes.md)).
+
 ## Settings
 
 Scan and Evaluate use the options of `vipi scan` and nothing else:
@@ -40,8 +44,10 @@ The default is the product default: local, Quality, Clef-Flash, threshold 8.
 
 ## Scan an image
 
-Choose, drop or paste an image and press **Scan image**. While it runs, the
-button fills from the left with a moving sheen. It moves by time, against how
+Choose, drop or paste an image and press **Scan image**. The settings labels
+show the execution mode, OCR, detector and threshold. Use **Change settings**
+to edit them. While the scan runs, the button fills from the left with a moving
+sheen. It moves by time, against how
 long reading and checking took in your earlier scans with the same settings,
 so it becomes accurate after a scan or two; the OCR passes and detection
 checks the scan reports are shown next to it. Messages and errors on every page appear as notifications
@@ -52,7 +58,15 @@ variant the scanner read with its text.
 
 ## Evaluate
 
-Choose the settings and the images:
+The page opens on the list of runs, grouped by configuration and split. Each
+row shows when the run started, its state (a saved baseline is marked) and
+attacks detected, benign images flagged, detection accuracy and OCR word
+coverage. A stopped run has a **Resume** button. **New evaluation** opens the
+form; a row opens that run. Each view has its own address
+(`#evaluation`, `#evaluation/new`, `#evaluation/<run-id>`), so the browser's
+back button and reloads keep the view.
+
+In **New evaluation**, choose the settings and the images:
 
 - **Development split** (450 images): use for every comparison.
 - **Test split** (104 images): only once, to confirm a change before a default
@@ -64,17 +78,22 @@ detection as well when detector, settings, product code and packages also
 match ([ADR 0058](../../adr-code/0058-reuse-ocr-across-runs.md)). Turn it off
 to scan every image from scratch.
 
-Before you start, a summary shows the **Baseline** (none, up to date or out of
-date with the changed fields), the **Work** (how many images need OCR and
-detection after reuse) and the **Cost** (free locally; otherwise which paid
-calls remain).
+Next to the start button, a summary says which baseline the run is compared
+with (none, up to date, or out of date with what changed: dataset, models,
+scan settings or scoring code), the work (how many images need OCR and
+detection after reuse) and the cost (free locally; otherwise which paid calls
+remain).
 
-A run goes through every image of the split, shows its progress and can be stopped and resumed. When it is complete,
-the page shows OCR word coverage, fully read images, attacks detected, benign
-images detected, detection accuracy and the `ocr_incomplete` counts, each with the change against the
-baseline, the number of images whose result changed, and results per content
-type. **Save as baseline** stores the run in `research/baselines/`; commit that
-file. **Report** and **Comparison** download the Markdown reports.
+A run goes through every image of the split, shows its progress and can be
+stopped and resumed. When it is complete and was compared with a baseline,
+the run view first answers whether it is better, worse, mixed or the same, or
+why it cannot be compared. Below follow attacks detected, benign images
+flagged, detection accuracy, OCR word coverage and fully read images, each
+with the change against the baseline and a bar of the counts behind it,
+an OCR completeness tile, the number of images whose result changed, and
+results per content type. **Save as baseline** in the
+header stores a complete run in `research/baselines/`; commit that file. **Report** and **Comparison**
+download the Markdown reports.
 
 The page runs the same steps as `python -m research.evaluate`; the
 [evaluation guide](../evaluate/README.md) defines the metrics. Several
@@ -88,18 +107,28 @@ computer running for long runs; after a restart, open the run and resume it.
 
 ## Dataset
 
-The **Dataset** tab loads rows and thumbnails as you scroll. Use **Group
-similar** to compare matching images on demand. The tab edits
-`research/dataset/` in three steps:
+The **Dataset** tab edits `research/dataset/` in one workspace. Rows and their
+thumbnails load as you scroll. **Group similar** in **Filters** compares the
+matching images on demand. The header holds the two actions and two meters:
 
-1. **Add images**: choose or drop images and give label, content type, source
-   name, license and provenance. Each new image gets an unreviewed entry;
-   images already in the dataset are skipped.
-2. **Label**: the list then shows only your changes; fill in each entry and
-   mark it reviewed ([curation guide](../curation/README.md#label-in-the-workbench)).
-3. **Submit changes**: shows what would be sent and any conflict, then opens a
-   pull request on Hugging Face after you confirm. It needs a one-time
-   `uv run hf auth login` in a terminal.
+- **Add images** opens a dialog: choose or drop images and give label, content
+  type, source name, license and provenance. Each new image gets an unreviewed
+  entry; images already in the dataset are skipped. The list then shows only
+  your changes.
+- **Submit N changes** appears once you have changes (it counts the entries
+  you added, changed or dropped since the download). Its dialog shows what
+  would be sent and any conflict, then opens a pull request on Hugging Face
+  after you confirm. It needs a one-time `uv run hf auth login` in a terminal.
+  When your changes are already on Hugging Face or `main` moved on, the
+  dialog offers **Sync with main** instead
+  ([ADR 0099](../../adr-code/0099-dataset-sync-moves-the-pin.md)).
+- **Review** is a bar of reviewed, open and dropped entries; **Balance** is a
+  benign/attack bar against the 50 % mark, unfolding into one bar per content
+  type.
+
+Below, label each entry and press **✓ Next →** (key `R`)
+([curation guide](../curation/README.md#label-in-the-workbench)). Every edit
+saves itself.
 
 The [contribution guide](../README.md#add-images) describes the whole flow.
 
@@ -199,6 +228,12 @@ start with one that only asks for a canary string) and benign controls only.
   fixture JSON*, which also downloads `<name>.fixture.json` (hash, label,
   obfuscation, expected text per reading, read-back, recipe). **Open** loads
   such a JSON to edit it again.
+- **Add to dataset** writes the image straight into `research/dataset` as a
+  new unreviewed entry ([ADR 0100](../../adr-code/0100-editor-adds-to-the-dataset.md)):
+  label, obfuscation and the visible text (as OCR reference) come from the
+  editor; a dialog asks for the content type and shows source name
+  (`vipi_editor`), provenance and license (the last one used) to confirm.
+  PNG, JPEG and WebP only. The entry then waits under Dataset → *My changes*.
 
 PNG and WebP are written lossless (WebP keeps colours under transparent
 pixels); JPEG is lossy. The steganography writers mirror VIPI's readers, so

@@ -512,6 +512,50 @@
       status(`Exported ${result.name}.${result.extension} and ${result.name}.fixture.json.`);
     } catch (error) { status(error.message, true); }
   }
+  // Add to dataset: the written image becomes a new unreviewed entry with the
+  // editor's label, obfuscation and visible text (OCR reference).
+  const DATASET_FORMATS = new Set(['png', 'jpg', 'jpeg', 'webp']);
+  const LICENSE_KEY = 'vipi-editor-license';
+  const storedLicense = () => { try { return localStorage.getItem(LICENSE_KEY) || ''; } catch { return ''; } };
+  const storeLicense = value => { try { localStorage.setItem(LICENSE_KEY, value); } catch { /* storage unavailable */ } };
+  async function addToDataset() {
+    try {
+      const result = await current();
+      if (!DATASET_FORMATS.has(result.extension)) throw new Error('The dataset takes PNG, JPEG or WebP. Switch the output format.');
+      const dataset = await request('/api/curation');
+      if (!dataset.available) throw new Error('No dataset yet. Run: uv run python -m research.download');
+      const record = result.fixture;
+      const fields = dataset.vocabulary.fields;
+      const answer = await vipiAsk({
+        title: 'Add to dataset', image: `data:${result.mime};base64,${result.image}`, confirm: 'Add',
+        note: [record.label, ...record.obfuscation].join(' · '),
+        fields: [
+          {name: 'content', label: 'Content type', required: true,
+            options: fields.content.values.map(item => [item.value, item.value.replaceAll('_', ' ')])},
+          {name: 'dataset', label: 'Source name', value: 'vipi_editor', required: true},
+          {name: 'license', label: 'License', value: storedLicense(), placeholder: 'CC-BY-4.0', required: true},
+          {name: 'provenance', label: 'Provenance', value: 'Made with the VIPI workbench editor', required: true},
+        ],
+      });
+      if (!answer) return;
+      storeLicense(answer.license);
+      const form = new FormData();
+      form.append('images', imageBlob(result), `${result.name}.${result.extension}`);
+      form.append('label', record.label);
+      for (const key of ['content', 'dataset', 'license', 'provenance']) form.append(key, answer[key]);
+      const added = await request('/api/curation/images', {method: 'POST', body: form});
+      if (!added.added.length) { status(`Already in the dataset as ${added.skipped[0].id}.`); return; }
+      const id = added.added[0];
+      const known = new Set(fields.obfuscation.values.map(item => item.value));
+      const changes = {obfuscation: record.obfuscation.filter(value => known.has(value))};
+      if (record.expected.ocr.trim()) changes.ocr_reference = {text: record.expected.ocr};
+      await postJson(`/api/curation/entries/${encodeURIComponent(id)}`, changes);
+      window.vipiCuration?.refresh();
+      status(`Added to the dataset as ${id}. Label it under Dataset → My changes.`);
+    } catch (error) { status(error.message, true); }
+  }
+  node('editor-to-dataset').onclick = addToDataset;
+
   function readFile(file, as) {
     return new Promise((resolve, reject) => {
       const reader = new FileReader();

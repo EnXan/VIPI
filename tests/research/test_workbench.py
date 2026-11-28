@@ -215,6 +215,12 @@ def test_evaluation_errors_keep_internal_details_in_the_log(
     assert detail in caplog.text
 
 
+METRICS = {
+    "word_weighted_coverage": 0.9,
+    "detection": {"recall": 1.0, "false_positive_rate": 0.0, "accuracy": 1.0},
+}
+
+
 @pytest.fixture
 def evaluation_client(tmp_path, monkeypatch):
     """The workbench with simulated evaluation runs in ``tmp_path``."""
@@ -281,7 +287,12 @@ def evaluation_client(tmp_path, monkeypatch):
         (directory / "report.md").write_text("# Evaluation\n")
         benchmark.write_json(
             directory / "summary.json",
-            {"run_id": run_id, "manifest": manifest, "metrics": {"completed": 3}},
+            {
+                "run_id": run_id,
+                "manifest": manifest,
+                "completed_at": "2026-11-28T12:00:00Z",
+                "metrics": METRICS,
+            },
         )
         return {"state": "complete"}
 
@@ -318,13 +329,20 @@ def test_evaluation_runs_lists_reports_and_saves_the_baseline(evaluation_client)
     wait(lambda: client.get(f"/api/evaluations/{run_id}").json["state"] == "complete")
     run = client.get(f"/api/evaluations/{run_id}").json
     assert run["progress"] == {"done": 3, "total": 3}
-    assert run["metrics"] == {"completed": 3}
+    assert run["metrics"] == METRICS
     assert run["contents"][0]["content"] == "web_page"
     assert run["is_baseline"] is False
     assert client.get(run["report_url"]).data == b"# Evaluation\n"
     listing = client.get("/api/evaluations").json["runs"]
     assert [item["run_id"] for item in listing] == [run_id]
     assert listing[0]["metrics"] is None  # the list stays light
+    assert listing[0]["headline"] == {
+        "word_coverage": 0.9,
+        "recall": 1.0,
+        "false_positive_rate": 0.0,
+        "accuracy": 1.0,
+    }
+    assert listing[0]["completed_at"] == "2026-11-28T12:00:00Z"
 
     saved = client.post(f"/api/evaluations/{run_id}/baseline")
     assert saved.json["path"] == f"research/baselines/{run_id}.json"
