@@ -22,10 +22,10 @@ permission, and the scan's exit code is unchanged.
 
 - `pr-comment` defaults to `"true"`. Set `pr-comment: false` to turn it off.
 - The README's workflow examples grant `pull-requests: write`.
-- This ships as a minor release (`v5.1.0`) and `v5` moves to it. Under
-  ADR 0076, a default change needs a new major only when it changes the result
-  of a scan with default inputs. The comment never changes findings or exit
-  codes; workflows without the permission get one warning per run.
+- This ships with `v5.0.0`, which was prepared but not yet tagged. Under
+  ADR 0076 the change alone would fit a minor release: the comment never
+  changes findings or exit codes, and workflows without the permission get one
+  warning per run.
 - VIPI's own workflow grants `pull-requests: write` and sets
   `pr-comment: "true"`, because it pins `vipi-action` `v2.0.0`, where the
   default is still off.
@@ -34,15 +34,15 @@ permission, and the scan's exit code is unchanged.
 
 - **Keep the default off.** Rejected: a failed check without a comment is easy
   to miss, and the summary only shows after opening the job.
-- **New major (`v6`).** Not needed: the scan result is unchanged, and users on
-  `@v5` would otherwise never get the comment by default.
+- **A later minor release (`v5.1.0`).** Possible under ADR 0076, but `v5` is
+  not released yet, so shipping it with `v5.0.0` avoids a second release.
 
 ## Consequences
 
 - Workflows on `@v5` with `pull-requests: write` start getting one updated
   comment per PR. Workflows without it, and fork PRs, see a warning.
-- The release notes name `pr-comment: false` as the way to keep the previous
-  behavior.
+- The `v5.0.0` release notes name `pr-comment: false` as the way to keep the
+  previous behavior.
 
 ## Validation boundary
 

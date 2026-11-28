@@ -258,7 +258,7 @@ jobs:
 > ideally with a GPU, can run local mode, but it remains slower than cloud mode.
 
 `pull-requests: write` lets the Action post its summary as a PR comment, on by
-default since vipi-action `v5.1.0`; older versions need `pr-comment: true`
+default since vipi-action `v5`; older versions need `pr-comment: true`
 ([ADR 0097](adr-code/0097-action-pr-comment-on-by-default.md)).
 
 Other providers are set with `ocr-provider` and `decision-provider` and need
