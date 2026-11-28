@@ -27,11 +27,29 @@ def thumbnail_bytes(path):
     return buffer
 
 
+def hidden_channels(path):
+    """What ``vipi scan`` reads from the file besides its visible pixels:
+    image metadata, OpenStego payloads and barcodes (non-empty ones only).
+    LSB needs a layout and transparency needs OCR, so neither is read here."""
+    from vipi.barcodes import read_codes
+    from vipi.image_metadata import read_metadata
+    from vipi.images import decode_image
+    from vipi.openstego import read_openstego
+
+    data = path.read_bytes()
+    found = [("Image metadata", read_metadata(data).text)]
+    found += [(f"OpenStego {item.kind}", item.text) for item in read_openstego(data)]
+    found.append(
+        ("Barcode", read_codes(decode_image(BytesIO(data), max_pixels=None)).text)
+    )
+    return [{"channel": channel, "text": text} for channel, text in found if text]
+
+
 def register_routes(app, store, pinned_catalog=None):
     """``pinned_catalog`` returns the downloaded revision's catalog; by default
     it is read from the Hugging Face cache (network on first use)."""
-    contribute_routes.register(app, store)
     pinned = {}
+    contribute_routes.register(app, store, on_sync=pinned.clear)
 
     def downloaded():
         if "catalog" not in pinned:
@@ -53,6 +71,12 @@ def register_routes(app, store, pinned_catalog=None):
         return jsonify(
             error="Dataset request rejected. Check the entry and vocabulary values; see the server log for details."
         ), status
+
+    def unreadable_download():
+        app.logger.exception("Downloaded dataset revision could not be read")
+        return jsonify(
+            error="The downloaded revision on Hugging Face could not be read. Check the network connection and try again."
+        ), 503
 
     def body():
         data = request.get_json(silent=True)
@@ -77,12 +101,7 @@ def register_routes(app, store, pinned_catalog=None):
                 try:
                     only = store.changed_ids(downloaded())
                 except (OSError, ValueError, KeyError):
-                    app.logger.exception(
-                        "Downloaded dataset revision could not be read"
-                    )
-                    return jsonify(
-                        error="The downloaded revision on Hugging Face could not be read. Check the network connection and try again."
-                    ), 503
+                    return unreadable_download()
             return jsonify(
                 store.listing(
                     request.args.get("status", "all"),
@@ -96,6 +115,19 @@ def register_routes(app, store, pinned_catalog=None):
             )
         except (ValueError, DraftMissing) as error:
             return failure(error)
+
+    @app.get("/api/curation/changes")
+    def curation_changes():
+        """How many entries you added, changed or removed since the download."""
+        try:
+            catalog, _ = store.load()
+            pinned_catalog = downloaded()
+        except DraftMissing as error:
+            return failure(error)
+        except (OSError, ValueError, KeyError):
+            return unreadable_download()
+        found = contribute.changes(catalog, pinned_catalog)
+        return jsonify({name: len(keys) for name, keys in found.items()})
 
     @app.get("/api/curation/balance")
     def curation_balance():
@@ -136,6 +168,18 @@ def register_routes(app, store, pinned_catalog=None):
             )
         except (KeyError, ValueError, OSError):
             return jsonify(error="Thumbnail not found."), 404
+
+    @app.get("/api/curation/entries/<identifier>/hidden")
+    def curation_hidden(identifier):
+        try:
+            path = store.image_path(identifier)
+        except (KeyError, ValueError, OSError):
+            return jsonify(error="Image not found."), 404
+        try:
+            return jsonify(channels=hidden_channels(path))
+        except (OSError, ValueError):
+            app.logger.exception("Hidden channels could not be read")
+            return jsonify(error="The image could not be read."), 400
 
     @app.post("/api/curation/vocabulary/<field>")
     def curation_add_value(field):

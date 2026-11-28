@@ -27,6 +27,7 @@ def plan(data):
         "conflicts": data["conflicts"],
         "vocabulary_changed": data["vocabulary_changed"],
         "main_revision": data["main_revision"],
+        "nothing_new": data.get("nothing_new", False),
         "pull_request": data.get("pull_request"),
     }
 
@@ -46,7 +47,9 @@ def remote_failure(error):
     return jsonify(error=message), 503
 
 
-def register(app, store):
+def register(app, store, on_sync=lambda: None):
+    """``on_sync`` forgets what was cached about the old download."""
+
     @app.post("/api/curation/images")
     def curation_add_images():
         files = [item for item in request.files.getlist("images") if item.filename]
@@ -95,6 +98,25 @@ def register(app, store):
         except (OSError, KeyError) as error:
             return remote_failure(error)
         return jsonify(plan(data))
+
+    @app.post("/api/curation/sync")
+    def curation_sync():
+        data = request.get_json(silent=True) or {}
+        if data.get("confirm") is not True:
+            return jsonify(error="Confirm the sync first."), 400
+        try:
+            with store.lock:
+                result = contribute.sync(store.directory)
+        except ValueError:
+            app.logger.exception("Dataset sync rejected")
+            return jsonify(
+                error="The dataset could not be synced; see the server log for details."
+            ), 400
+        except (OSError, KeyError) as error:
+            return remote_failure(error)
+        if result["updated"]:
+            on_sync()
+        return jsonify(result)
 
     @app.get("/api/curation/submission")
     def curation_submission_plan():

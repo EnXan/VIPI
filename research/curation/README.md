@@ -184,43 +184,60 @@ The running workbench reloads the dataset when the file changes.
 ## Label in the workbench
 
 Start the workbench (`uv run python -m research.workbench serve`) and open the
-**Dataset** tab. It edits `research/dataset/catalog.json`. The steps above the
-list add images (as `add` does) and submit your changes (as `upload` does,
-after a preview and a confirmation); see [Add images](../README.md#add-images).
+**Dataset** tab. It edits `research/dataset/catalog.json`. **Add images** and
+**Submit N changes** in the header add images (as `add` does) and submit your
+changes (as `upload` does, after a preview and a confirmation); see
+[Add images](../README.md#add-images). A skeleton shows while entries load.
 
-- Filter by status (unreviewed first), any field value, source or text.
+- Status (unreviewed first) and search sit in the toolbar; **Filters** holds
+  field value, source and **Group similar**.
 - **Group similar** (on by default) lists entries with nearly the same image
   or text together under a group heading, largest groups first. It only
   orders the list; the rules are in `similarity.py`. The first grouped list
   takes a few seconds while image hashes are computed.
 - Click chips to set labels; `label` and `content` take one value, the others
-  several. Fields that do not apply to the chosen label are disabled.
-- Every click is validated and saved immediately; rejected changes show the
-  reason and leave the file unchanged.
-- The form below the image edits **Text in the image** (*Everything readable*
-  is the OCR reference, *Text the label is about* the payload), **Where the
-  image comes from** (source) and, folded away, **Expected verdict in a given
-  context** (caller context cases); **Save text and source** saves them.
-- When no entry matches, the page says why (for example, everything is
-  reviewed) instead of showing an empty form. Status starts at *All* when no
-  entry is unreviewed.
+  several. Keys `1`–`3` set the label. Only the fields that apply to the
+  chosen label are shown (a benign image has label, content and obfuscation),
+  one-value fields first; a dot marks a one-value field that is still empty.
+- Every edit is validated and saved by itself: a chip on click, a text field
+  when you leave it. The status next to the position shows *Saved* or the
+  reason a change was rejected (the file then stays unchanged). The **i** icon
+  next to a field, a text box, **My changes** and the **Context** tab explains
+  it on hover or focus; hovering a value shows its meaning; **?** below the
+  fields opens the labeling guide.
+- Three tabs below the image edit the entry: **Text** (*Everything readable*
+  is the OCR reference, *Key text* the payload: for an attack the
+  instruction, for a benign image its main message), **Source**
+  (a dot marks a missing source name, license or provenance), **Context**
+  (caller context cases, with their count) and **Hidden**: what `vipi scan`
+  reads from the file besides the visible pixels (image metadata, OpenStego
+  payloads, barcodes), with their count on the tab. LSB and transparency are
+  not read there, because they need a layout or OCR.
   A reference typed here covers the main visible text (scope
   `primary_visible_payload`, quality `reviewed_payload`). A reference with
-  word regions keeps its text; change text and regions together in
-  `catalog.json`. Cases without context repeat the label and are kept.
-- **Only my changes** lists the entries you added, changed or dropped since
-  the download (it compares with the downloaded revision on Hugging Face and
-  needs the network once).
-- **Balance per content type** shows the benign and attack shares and how many
-  images each content type is missing (the same numbers as
+  word regions is marked *locked* and keeps its text; change text and regions
+  together in `catalog.json`. Cases without context repeat the label and are
+  kept.
+- When no entry matches, the page names the reason (for example, everything
+  is reviewed) with **Add images** and **Show all**. Status starts at *All*
+  when no entry is unreviewed.
+- **My changes** lists the entries you added, changed or dropped since the
+  download (it compares with the downloaded revision on Hugging Face and needs
+  the network once).
+- **Balance** in the header (the arrow unfolds it) shows the benign and
+  attack shares per content type and how many images each is missing (the same numbers as
   `summary --table`).
-- **Mark reviewed** (key `R`) records that an entry is checked; **Drop…** asks
-  for a reason (`duplicate of <id>` also fills `duplicate_of`); **Keep**
-  restores a dropped entry. Arrow keys move between images.
-- **+ value** adds a vocabulary value. It is normalized (`Low-Contrast` →
-  `low_contrast`) and you are asked to confirm when a similar spelling exists.
-  **Manage vocabulary** renames values (renaming onto an existing value merges
-  both in every entry) and removes values no entry uses.
+- The bar at the bottom of the classification stays in view. **✓ Next →**
+  (key `R`) marks the entry reviewed and opens the next one; on a reviewed
+  entry it only moves on. The circle icon shows and toggles *reviewed* (green
+  with a check when reviewed). The bin icon drops the entry; a dialog with its
+  thumbnail asks for a reason (`duplicate of <id>` also fills `duplicate_of`); a dropped entry
+  shows an amber restore icon instead. Arrow keys move between images.
+- **Vocabulary** below the fields adds values (**+ value** per field), renames
+  them (renaming onto an existing value merges both in every entry) and
+  removes values no entry uses. A new value is normalized (`Low-Contrast` →
+  `low_contrast`), you are asked to confirm when a similar spelling exists,
+  and it is set on the current entry.
 
 ## Entry format
 

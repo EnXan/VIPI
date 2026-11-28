@@ -64,6 +64,14 @@ Temporary planning and review queues belong in `.llm-plans/`.
 | [0090](0090-declared-png-lsb-layouts.md) | An opt-in scan checks text previews from caller-declared headerless PNG layouts (amends 0071) |
 | [0091](0091-png-lsb-statistics.md) | An opt-in scan reports original PNG low-bit sample-pair statistics for forensic review |
 | [0092](0092-caller-context-cases-as-tasks.md) | Caller-context cases are image-specific caller tasks with swapped controls, without test-data wording |
+| [0093](0093-fixture-editor.md) | The workbench Editor composes visible layers in the browser; the server writes hidden channels (metadata, scaling, transparency, steganography, SVG source; codes are drawn from zxing-cpp) and reads them back with VIPI |
+| [0094](0094-metadata-reader-corrections.md) | Metadata reading parses every PNG text chunk, keeps XMP text nodes whole and decodes UTF-8 in ASCII EXIF tags (amends 0083) |
+| [0095](0095-scan-percentage.md) | `vipi scan` shows the run's percentage in its status line, moving by time per file (pass counts were too coarse) |
+| [0096](0096-fixture-mcp-server.md) | MCP server with the fixture editor's functions: same recipe format, Pillow renderer, output folder only, cloud scans opt-in |
+| [0097](0097-action-pr-comment-on-by-default.md) | The Action posts its PR comment by default (`pr-comment: true`); without write permission it only warns; ships with `v5.0.0` |
+| [0098](0098-workbench-light-and-dark-themes.md) | The workbench has a light (paper) and a dark (graphite) theme with semantic tokens and one muted petrol accent for actions; it follows the system unless the topbar toggle stores a choice |
+| [0099](0099-dataset-sync-moves-the-pin.md) | An entry already on `main` in your version is no conflict; **Sync with main** replays your dataset changes onto `main` field by field, fetches new images and moves the pin in `research/dataset.json`; revises the conflict rule of ADR 0056 |
+| [0100](0100-editor-adds-to-the-dataset.md) | **Add to dataset** in the Editor writes the image into `research/dataset` as an unreviewed entry with the editor's label, known obfuscation and visible text as OCR reference; a dialog asks for the content type and confirms source and license |
 
 When revising an agreed decision, write its replacement with a summary of the
 old ADR (identifier, decision, rationale and reason for revision), then delete

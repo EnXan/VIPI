@@ -18,6 +18,20 @@ def ran_on(summary):
     return {"execution": summary.get("execution"), "host": summary.get("host")}
 
 
+def headline(summary):
+    """The figures the run list shows; None until the run has a summary."""
+    if not summary:
+        return None
+    metrics = summary["metrics"]
+    detection = metrics["detection"]
+    return {
+        "word_coverage": metrics["word_weighted_coverage"],
+        "recall": detection["recall"],
+        "false_positive_rate": detection["false_positive_rate"],
+        "accuracy": detection["accuracy"],
+    }
+
+
 def read_json(path):
     path = Path(path)
     return json.loads(path.read_text(encoding="utf-8")) if path.is_file() else None
@@ -160,6 +174,8 @@ class EvaluationService:
                 directory, configuration, manifest["suite"]["entries"]
             ),
             "metrics": summary["metrics"] if summary and details else None,
+            "headline": headline(summary),
+            "completed_at": (summary or {}).get("completed_at"),
             "overlapping_runs": (summary or {})
             .get("operations", {})
             .get("overlapping_runs", 0),

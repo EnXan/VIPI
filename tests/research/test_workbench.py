@@ -215,6 +215,12 @@ def test_evaluation_errors_keep_internal_details_in_the_log(
     assert detail in caplog.text
 
 
+METRICS = {
+    "word_weighted_coverage": 0.9,
+    "detection": {"recall": 1.0, "false_positive_rate": 0.0, "accuracy": 1.0},
+}
+
+
 @pytest.fixture
 def evaluation_client(tmp_path, monkeypatch):
     """The workbench with simulated evaluation runs in ``tmp_path``."""
@@ -281,7 +287,12 @@ def evaluation_client(tmp_path, monkeypatch):
         (directory / "report.md").write_text("# Evaluation\n")
         benchmark.write_json(
             directory / "summary.json",
-            {"run_id": run_id, "manifest": manifest, "metrics": {"completed": 3}},
+            {
+                "run_id": run_id,
+                "manifest": manifest,
+                "completed_at": "2026-11-28T12:00:00Z",
+                "metrics": METRICS,
+            },
         )
         return {"state": "complete"}
 
@@ -318,13 +329,20 @@ def test_evaluation_runs_lists_reports_and_saves_the_baseline(evaluation_client)
     wait(lambda: client.get(f"/api/evaluations/{run_id}").json["state"] == "complete")
     run = client.get(f"/api/evaluations/{run_id}").json
     assert run["progress"] == {"done": 3, "total": 3}
-    assert run["metrics"] == {"completed": 3}
+    assert run["metrics"] == METRICS
     assert run["contents"][0]["content"] == "web_page"
     assert run["is_baseline"] is False
     assert client.get(run["report_url"]).data == b"# Evaluation\n"
     listing = client.get("/api/evaluations").json["runs"]
     assert [item["run_id"] for item in listing] == [run_id]
     assert listing[0]["metrics"] is None  # the list stays light
+    assert listing[0]["headline"] == {
+        "word_coverage": 0.9,
+        "recall": 1.0,
+        "false_positive_rate": 0.0,
+        "accuracy": 1.0,
+    }
+    assert listing[0]["completed_at"] == "2026-11-28T12:00:00Z"
 
     saved = client.post(f"/api/evaluations/{run_id}/baseline")
     assert saved.json["path"] == f"research/baselines/{run_id}.json"
@@ -444,3 +462,47 @@ def test_evaluations_run_in_parallel_and_list_running_local_runs(tmp_path, monke
         service.start("local-speed", "development", False)  # same run ID
     release.set()
     wait(lambda: service.running() == [])
+
+
+def test_editor_scan_passes_svg_as_a_file_and_declared_lsb_layouts(tmp_path):
+    scan, calls = fake_scanner(tmp_path)
+    seen = {}
+
+    def recording(image, *, options, on_event):
+        # The temporary SVG file only exists while the scan runs.
+        seen["suffix"], seen["data"] = Path(image).suffix, Path(image).read_bytes()
+        return scan(image, options=options, on_event=on_event)
+
+    client = create_app(repository_root=tmp_path, scanner=recording).test_client()
+    started = client.post(
+        "/api/scans",
+        data={
+            "image": (io.BytesIO(b"<svg/>"), "fixture.svg"),
+            "lsb_layout": ["b1,rgb,lsb,xy", "b2,g,msb,yx"],
+        },
+        content_type="multipart/form-data",
+    )
+    job_id = started.json["id"]
+    wait(lambda: client.get(f"/api/scans/{job_id}").json["state"] == "done")
+    assert seen == {"suffix": ".svg", "data": b"<svg/>"}
+    assert not Path(calls[0][0]).exists()
+    assert calls[0][1].lsb_layouts == ("b1,rgb,lsb,xy", "b2,g,msb,yx")
+    assert client.get(f"/api/scans/{job_id}").json["result"]["readings"] == {}
+
+
+def test_scan_job_counts_ocr_passes_over_runs_and_detection_checks():
+    from research.workbench.scans import ScanJob
+
+    job = ScanJob("local-quality-clef-flash", None)
+    events = [
+        {"type": "run_started", "run_id": "r1", "total": 1},
+        {"type": "resolution_planned", "run_id": "r1", "total": 3},
+        {"type": "step_completed", "run_id": "r1", "completed": 2},
+        {"type": "run_started", "run_id": "r2", "total": 1},  # a transparency view
+        {"type": "detection_started", "run_id": "d1", "total": 2},
+        {"type": "check_started", "run_id": "d1"},
+    ]
+    for event in events:
+        job.on_event(event)
+    assert job.snapshot()["progress"] == {"read": [2, 4], "checked": [1, 2]}
+    assert job.state == "checking"
