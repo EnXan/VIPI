@@ -6,6 +6,7 @@ on:
 
 permissions:
   contents: read
+  pull-requests: write # for the PR comment
 
 jobs:
   scan:
@@ -22,3 +23,4 @@ jobs:
           detector: wolf-defender
           modus: local
           ocr-mode: balanced
+          pr-comment: "true"
