@@ -88,7 +88,9 @@ computer running for long runs; after a restart, open the run and resume it.
 
 ## Dataset
 
-The **Dataset** tab edits `research/dataset/` in three steps:
+The **Dataset** tab loads rows and thumbnails as you scroll. Use **Group
+similar** to compare matching images on demand. The tab edits
+`research/dataset/` in three steps:
 
 1. **Add images**: choose or drop images and give label, content type, source
    name, license and provenance. Each new image gets an unreviewed entry;

@@ -52,6 +52,16 @@
     } catch (failure) { setSaved(failure.message, true); }
   }
 
+  const LIST_BATCH = 32;  // About two desktop list viewports of 56px rows.
+  const list = node('label-list');
+  const listEnd = element('li', null, 'label-list-end');
+  listEnd.setAttribute('aria-hidden', 'true');
+  let rowsRendered = 0;
+  let listing = 0;
+  const moreRows = new IntersectionObserver(entries => {
+    if (entries.some(entry => entry.isIntersecting)) appendRows();
+  }, {root: list});
+
   function filterQuery() {
     const params = new URLSearchParams({status: node('label-status').value});
     if (node('label-field').value && node('label-value').value) {
@@ -65,7 +75,9 @@
   }
 
   async function refreshList(keepId) {
+    const token = ++listing;
     const data = await request(`/api/curation/entries?${filterQuery()}`);
+    if (token !== listing) return;
     const current = node('label-source').value;
     options(node('label-source'), data.sources.map(source => [source, source]));
     node('label-source').value = current;
@@ -105,37 +117,60 @@
   }
 
   function renderList() {
-    node('label-list').replaceChildren(...state.items.map((item, position) => {
-      const row = element('li');
-      const previous = state.items[position - 1];
-      if (item.group_size > 1) {
-        row.className = 'label-grouped';
-        if (!previous || previous.group !== item.group) {
-          row.prepend(element('span', `Similar group · ${item.group_size} images`, 'label-group-head mono'));
-        }
-      } else if (item.group && previous && previous.group_size > 1) {
-        row.prepend(element('span', 'Single images', 'label-group-head mono'));
+    moreRows.unobserve(listEnd);
+    list.replaceChildren();
+    list.scrollTop = 0;
+    rowsRendered = 0;
+    appendRows();
+  }
+
+  function appendRows(through = -1) {
+    const end = Math.min(state.items.length, Math.max(rowsRendered + LIST_BATCH, through + 1));
+    if (end === rowsRendered) return;
+    moreRows.unobserve(listEnd);
+    listEnd.remove();
+    const rows = document.createDocumentFragment();
+    for (; rowsRendered < end; rowsRendered++) rows.append(renderRow(rowsRendered));
+    list.append(rows);
+    if (rowsRendered < state.items.length) {
+      list.append(listEnd);
+      moreRows.observe(listEnd);
+    }
+  }
+
+  function renderRow(position) {
+    const item = state.items[position];
+    const row = element('li');
+    const previous = state.items[position - 1];
+    if (item.group_size > 1) {
+      row.className = 'label-grouped';
+      if (!previous || previous.group !== item.group) {
+        row.prepend(element('span', `Similar group · ${item.group_size} images`, 'label-group-head mono'));
       }
-      const button = element('button', null, 'label-row');
-      button.type = 'button';
-      button.dataset.position = String(position);
-      const image = element('img'); image.loading = 'lazy'; image.alt = '';
-      image.src = `${entryUrl(item.id)}/thumbnail`;
-      const text = element('span', null, 'label-row-text');
-      text.append(element('span', item.label || 'no label', 'mono'),
-        element('span', item.image.split('/').pop(), 'muted'));
-      const badge = element('span', item.decision === 'drop' ? 'dropped' : item.reviewed ? '✓' : '', 'label-badge');
-      button.append(image, text, badge);
-      button.onclick = () => select(position);
-      row.append(button);
-      return row;
-    }));
+    } else if (item.group && previous && previous.group_size > 1) {
+      row.prepend(element('span', 'Single images', 'label-group-head mono'));
+    }
+    const button = element('button', null, 'label-row');
+    button.type = 'button';
+    button.dataset.position = String(position);
+    button.setAttribute('aria-current', String(position === state.index));
+    const image = element('img'); image.loading = 'lazy'; image.alt = '';
+    image.src = `${entryUrl(item.id)}/thumbnail`;
+    const text = element('span', null, 'label-row-text');
+    text.append(element('span', item.label || 'no label', 'mono'),
+      element('span', item.image.split('/').pop(), 'muted'));
+    const badge = element('span', item.decision === 'drop' ? 'dropped' : item.reviewed ? '✓' : '', 'label-badge');
+    button.append(image, text, badge);
+    button.onclick = () => select(position);
+    row.append(button);
+    return row;
   }
 
   async function select(position) {
+    list.querySelector('.label-row[aria-current="true"]')?.setAttribute('aria-current', 'false');
     state.index = position;
-    document.querySelectorAll('.label-row').forEach(row =>
-      row.setAttribute('aria-current', String(Number(row.dataset.position) === position)));
+    if (position >= rowsRendered) appendRows(position);
+    list.children[position]?.querySelector('.label-row')?.setAttribute('aria-current', 'true');
     node('label-position').textContent = state.items.length ? `${position + 1} / ${state.items.length}` : 'No matching entries';
     node('label-prev').disabled = position <= 0;
     node('label-next').disabled = position < 0 || position >= state.items.length - 1;
@@ -236,8 +271,8 @@
       const item = state.items[state.index];
       state.items[state.index] = {...item, label: state.entry.label,
         reviewed: state.entry.curation.reviewed, decision: state.entry.curation.decision};
-      renderList(); renderEntry();
-      document.querySelector(`.label-row[data-position="${state.index}"]`)?.setAttribute('aria-current', 'true');
+      if (state.index < rowsRendered) list.children[state.index].replaceWith(renderRow(state.index));
+      renderEntry();
       setSaved('Saved');
       await refreshProgress();
     } catch (failure) { setSaved(failure.message, true); renderEntry(); }
