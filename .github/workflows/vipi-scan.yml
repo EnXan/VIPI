@@ -17,10 +17,9 @@ jobs:
           fetch-depth: 0
 
       # The released Action, installing VIPI from this PR's commit.
-      - uses: EnXan/vipi-action@5423148a2a7aaf9c2953e41d0ac68fc2f3efab4b # v2.0.0
+      - uses: EnXan/vipi-action@e7b8e6c6d72109b6672d3c828973234e783b7da8 # v5.0.0
         with:
           vipi-ref: ${{ github.event.pull_request.head.sha }}
           detector: wolf-defender
           modus: local
           ocr-mode: balanced
-          pr-comment: "true"
