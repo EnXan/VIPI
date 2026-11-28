@@ -1,4 +1,4 @@
-"""SVG inputs: a source text reading and a safe raster for OCR (ADR 0078)."""
+"""SVG inputs: a source text reading and a safe raster for OCR (ADR 0101)."""
 
 from dataclasses import dataclass
 from pathlib import Path

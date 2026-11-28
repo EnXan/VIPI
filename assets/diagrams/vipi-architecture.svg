@@ -77,7 +77,7 @@
   <text class="title" x="721" y="110">Detection</text>
   <text class="mono" x="721" y="136">SCORE · VERDICT</text>
   <text class="mono" x="721" y="152">→ DETECTIONRESULT</text>
-  <text class="mono" x="721" y="168">+ SVG SOURCE TEXT</text>
+  <text class="mono" x="721" y="168">+ SVG / C2PA TEXT</text>
   <path class="wire" d="M683 118H697"/>
   <path class="head" d="M705 118l-9-5v10z"/>
   <rect class="ink" x="873" y="56" width="147" height="125" rx="4"/>

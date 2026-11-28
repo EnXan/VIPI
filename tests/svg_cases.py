@@ -1,7 +1,7 @@
 """SVG attack techniques, safety cases and benign SVGs as one table.
 
 Each case builds an SVG around a payload and records what VIPI must do with it
-(`.llm-plans/svg-test-plan.md`, ADR 0078). The unit and integration tests are
+(`.llm-plans/svg-test-plan.md`, ADR 0101). The unit and integration tests are
 parametrised over `CASES` and `BENIGN`.
 
 `python -m tests.svg_cases export DIR` writes every case as an `.svg` file, for
@@ -991,9 +991,8 @@ FIGMA = (
     '<rect width="120" height="40" rx="8" fill="#0D99FF"/>'
     '<path d="M20 12H32V14H22V19H31V21H22V28H20V12Z" fill="white"/></svg>'
 )
-# Content Credentials: a binary C2PA manifest (JUMBF boxes) as base64 in
-# <metadata>, as in this repository's logos. It is not decoded (E12), so the
-# detector receives the base64 text; the false-positive measurement covers it.
+# An incomplete binary C2PA manifest (JUMBF boxes) in <metadata>. Its detector
+# reading keeps the Base64 because it cannot be parsed as Content Credentials.
 C2PA = (
     '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" width="32" height="32" '
     'role="img" aria-label="Logo" xmlns:c2pa="http://c2pa.org/manifest">'

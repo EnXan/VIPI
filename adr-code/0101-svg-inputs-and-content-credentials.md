@@ -1,12 +1,24 @@
-# ADR 0078: SVG inputs: a source text reading and a safe render
+# ADR 0101: SVG inputs and embedded Content Credentials
 
-Status: Accepted, 2026-11-17 (issue #84). Implemented for review; the
-measurements listed under validation are still open. Amends the input formats
-of [ADR 0003](0003-public-cli-contract.md) and the verdict scope of
-[ADR 0071](0071-scan-verdict-and-final-ocr-completeness.md) ("final OCR text"
-becomes "final OCR text and, for SVG, the source text").
+Status: Accepted, 2026-11-28. Replaces ADR 0078, which was accepted on
+2026-11-17 for issue #84 and amended [ADR 0003](0003-public-cli-contract.md)
+and [ADR 0071](0071-scan-verdict-and-final-ocr-completeness.md).
+
+ADR 0078 added SVG input, a source-text reading and a safe raster for OCR.
+It kept the Base64 representation of binary manifests in the source reading
+because real SVGs contain it and the initial d1 and Prompt Guard runs did not
+flag those manifests. PR #143 exposed a different result with Wolf Defender:
+the black VIPI logo's SVG source scored 99.97 out of 100 at a threshold of 40.
+Its OCR score was near zero and the isolated manifest reproduced the finding.
+The SVG rendering and verdict rules still apply.
 
 ## Context and sources
+
+The [C2PA specification for SVG](https://spec.c2pa.org/specifications/specifications/2.4/specs/C2PA_Specification.html)
+stores an embedded manifest in a Base64-encoded JUMBF container. The
+[C2PA Python SDK](https://github.com/contentauth/c2pa-python/blob/main/docs/usage.md)
+reads those stores and exposes structured fields through its detailed JSON
+report. A local read of the original logo exposed the provenance description.
 
 Repositories carry SVG diagrams and icons, and VIPI skipped them. An SVG is an
 XML text document as well as an image. A coding agent that opens the file reads
@@ -89,13 +101,18 @@ Local probes on 2026-11-17 established:
   does not change the verdict.
 - **Base64 outside `data:` URIs** stays in the source reading as it is. The
   detector decodes base64 in every reading, the source reading included,
-  under [ADR 0079](0079-decode-base64-in-ocr-text.md) (merged in parallel), and
-  checks the plaintext when it reads as text. This covers E12. Real SVGs also
-  carry binary base64: 12 of this repository's 27 SVGs embed a C2PA Content
-  Credentials manifest of about 7.7 KB in `<metadata>`. It fails ADR 0079's
-  plaintext test, so it adds no check, and the maintainer chose on 2026-11-17
-  to keep this realistic input unchanged in the text rather than strip it.
-  With d1 and Prompt Guard it scored at most 0.20.
+  under [ADR 0079](0079-decode-base64-in-ocr-text.md), and checks the
+  plaintext when it reads as text. This covers E12.
+- **Embedded Content Credentials.** Recognize a C2PA-namespaced manifest
+  with scalar content inside SVG metadata. Decode only that value and pass a
+  complete JUMBF manifest store to the C2PA SDK. Scan the structured keys and
+  text values from the exposed manifests. Digest bytes and zero padding in
+  recognized fields add no text. Other metadata, comments and attributes
+  still reach the detector. If the SDK cannot read the manifest, the original
+  source reading remains in use. Keep the original SVG, including the
+  manifest, for reporting. The SDK reads the embedded bytes with remote
+  manifest and certificate-status fetching disabled. The scan makes no
+  claim about the manifest's signature trust.
 - **Embedded fonts.** An `@font-face` with a `data:` font, or SVG
   `<font>`/`<glyph>`, makes the evidence incomplete. Browsers apply such fonts
   and resvg does not, so remapped glyphs could show text that neither reading
@@ -108,6 +125,11 @@ Local probes on 2026-11-17 established:
   rendered `input.png`.
 
 ## Alternatives considered
+
+- **Keep the raw manifest.** Preserves the prior source representation, but
+  continues triggering the confirmed Wolf Defender false positive.
+- **Skip SVG metadata or the entire manifest.** Loses readable text that
+  a consumer might see. Structured extraction keeps that text in scope.
 
 - **Render only (the issue as filed).** This misses everything an agent reads
   but no renderer draws.
@@ -172,7 +194,15 @@ removed references and outcome (`covered`, `ocr`, `incomplete`, `blocked`,
 - `tests/unit/test_svg.py` covers sizes (18 cases checked against resvg), the
   scale bound, unfiltered resvg drawing a local file, and the report.
 
-Measured locally on 2026-11-18 (Apple GPU; d1 at 45, Prompt Guard at 80,
+The C2PA change has regression coverage for the real logo's manifest,
+a parseable manifest with an edited text field, and an unreadable manifest.
+The corpus snapshots record the detector input. A real local scan on macOS
+with Balanced OCR and Wolf Defender reported no injection for the unchanged
+black VIPI logo. The SVG source score was approximately 0.000001 out of 100
+at the same threshold of 40. The C2PA change has not been run on Windows or
+with other detectors.
+
+Historical measurements for ADR 0078, taken locally on 2026-11-18 (Apple GPU; d1 at 45, Prompt Guard at 80,
 PP-OCRv6 quality with d1 review). Every attack case uses one explicit payload
 sentence, so these are coverage checks with real models, not a detection rate:
 

@@ -50,7 +50,6 @@ Temporary planning and review queues belong in `.llm-plans/`.
 | [0075](0075-calibrated-default-thresholds-for-local-detectors.md) | Calibrated default thresholds: 40 for d1, 8 for Clef-Flash, 80 for the other detectors (amends 0003); d1 default amended by 0077; Wolf Defender 40 by 0087 |
 | [0076](0076-action-threshold-follows-detector-default.md) | The Action's threshold input follows VIPI's detector default; v1 defaults rule narrowed (amends 0073) |
 | [0077](0077-sentence-windows-for-local-decision-models.md) | d1 and Clef-Flash also check sentence windows of up to 80 words, one about every 40 words; d1 defaults to 45 (amends 0075) |
-| [0078](0078-svg-inputs.md) | SVG files: a source text reading plus a resvg render without external references; embedded fonts make a scan incomplete (amends 0003 and 0071) |
 | [0079](0079-decode-base64-in-ocr-text.md) | Every detector also checks the repaired plaintext of base64 strings in the OCR text |
 | [0080](0080-explicit-attention-for-local-d1-on-mps.md) | Local d1 on MPS computes attention with explicit operations, because MPS SDPA keeps driver memory per input shape (amends 0044) |
 | [0082](0082-cloud-image-check-without-image-only-scans.md) | Jev and Luna whole-image check only inside cloud scans; `--image-only` removed (replaces 0081) |
@@ -71,6 +70,7 @@ Temporary planning and review queues belong in `.llm-plans/`.
 | [0098](0098-workbench-light-and-dark-themes.md) | The workbench has a light (paper) and a dark (graphite) theme with semantic tokens and one muted petrol accent for actions; it follows the system unless the topbar toggle stores a choice |
 | [0099](0099-dataset-sync-moves-the-pin.md) | An entry already on `main` in your version is no conflict; **Sync with main** replays your dataset changes onto `main` field by field, fetches new images and moves the pin in `research/dataset.json`; revises the conflict rule of ADR 0056 |
 | [0100](0100-editor-adds-to-the-dataset.md) | **Add to dataset** in the Editor writes the image into `research/dataset` as an unreviewed entry with the editor's label, known obfuscation and visible text as OCR reference; a dialog asks for the content type and confirms source and license |
+| [0101](0101-svg-inputs-and-content-credentials.md) | SVG source and safe rendering, with structured text from embedded C2PA manifests (replaces 0078, amends 0003 and 0071) |
 
 When revising an agreed decision, write its replacement with a summary of the
 old ADR (identifier, decision, rationale and reason for revision), then delete

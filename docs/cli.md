@@ -176,8 +176,9 @@ reports with `if: always()` to retain either.
   `<foreignObject>`, embedded fonts, animation nor text inside embedded SVG
   images, and ignores dark-mode `@media` rules; text in them is covered by the
   source reading, shapes and images shown only there are not. Base64 strings
-  in the source text are decoded like base64 in OCR text (ADR 0079); binary
-  payloads such as C2PA manifests stay in the text unchanged. Not covered in
+  in the source text are decoded like base64 in OCR text (ADR 0079). VIPI
+  reads embedded C2PA manifests locally and checks their structured text.
+  Unreadable or unsupported manifests keep their original text. Not covered in
   the source reading: text stored reversed behind a bidi override,
   variation-selector smuggling, homoglyphs and text scattered one glyph per
   element; all but the second are drawn, so OCR can catch them. The cases are
@@ -345,7 +346,7 @@ top-level `ocr_*` fields describe the white view;
 
 ## SVG files
 
-An SVG file is checked in two readings ([ADR 0078](../adr-code/0078-svg-inputs.md)):
+An SVG file is checked in two readings ([ADR 0101](../adr-code/0101-svg-inputs-and-content-credentials.md)):
 
 - **Rendered:** VIPI renders the file with resvg and runs the raster through
   the same OCR as any image. Before rendering it removes every `href` that does
@@ -360,6 +361,11 @@ An SVG file is checked in two readings ([ADR 0078](../adr-code/0078-svg-inputs.m
   with a text or SVG media type are decoded. Unicode tag characters are decoded
   and zero-width, bidirectional and other invisible characters are removed
   before the detector sees the text.
+- **Embedded Content Credentials:** VIPI reads a C2PA manifest in SVG metadata
+  with the C2PA SDK. It checks the extracted text without the opaque Base64
+  container, digest bytes or zero padding in recognized fields. A malformed or
+  unsupported manifest stays in the original source reading. VIPI keeps the
+  original SVG and skips network lookups for provenance resources.
 
 An injection in either reading is a finding, whether or not it is visible. An
 SVG with an embedded font (`@font-face` with a `data:` font, or SVG fonts) can
