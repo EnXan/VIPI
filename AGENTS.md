@@ -33,6 +33,11 @@ git push origin v0.1.3
 - Use English for communication, UI text, messages, code comments and project
   documentation. Preserve user-entered data, source transcripts and quoted source
   material as supplied; do not translate or rewrite them as editorial cleanup.
+- Interfaces (workbench, brand pages, figures) show instead of explain: as
+  little text as possible, states as pills, shares as bars, results as color;
+  no small explanatory sentences under elements. A name that needs explaining
+  gets an info icon whose tooltip holds one or two sentences. See "Interface"
+  in `assets/brand/vipi-brand.html`.
 - Apply: **As much as necessary, as little as possible.** This applies equally to
   implementation, answers and documentation.
 - Give reasoned pushback on questionable user decisions. Explain the concrete

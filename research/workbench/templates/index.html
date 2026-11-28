@@ -5,11 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>VIPI workbench</title>
   <link rel="icon" href="/static/brand/favicon.svg">
+  <script>
+    // Before the first paint, so a stored theme never flashes the other one.
+    try { const theme = localStorage.getItem('vipi-theme'); if (theme === 'light' || theme === 'dark') document.documentElement.dataset.theme = theme; } catch { /* storage unavailable */ }
+  </script>
   <link rel="stylesheet" href="/static/brand/tokens.css">
   <link rel="stylesheet" href="/static/style.css">
   <script src="/static/toast.js" defer></script>
+  <script src="/static/dialog.js" defer></script>
   <script src="/static/scan-progress.js" defer></script>
   <script src="/static/app.js" defer></script>
+  <script src="/static/evaluate.js" defer></script>
   <script src="/static/curation.js" defer></script>
   <script src="/static/editor-ui.js" defer></script>
   <script src="/static/editor-layers.js" defer></script>
@@ -21,8 +27,35 @@
 </head>
 <body>
   <header class="topbar">
-    <a href="/" aria-label="VIPI home"><img class="logo" src="/static/brand/logo.svg" alt="VIPI" width="104"></a>
-    <span class="mono muted">RESEARCH WORKBENCH</span>
+    <div class="topbar-brand">
+      <a href="/" aria-label="VIPI home"><img class="logo logo-for-dark" src="/static/brand/logo.svg" alt="VIPI" width="104"><img class="logo logo-for-light" src="/static/brand/logo-black.svg" alt="VIPI" width="104"></a>
+      <span class="topbar-caption mono muted">RESEARCH WORKBENCH</span>
+    </div>
+    <div class="topbar-actions">
+      <button id="theme-toggle" class="topbar-control theme-toggle" type="button" aria-label="Theme: system" title="Theme: system. Switch theme.">
+        <svg data-theme-icon="system" viewBox="0 0 24 24" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"/><path d="M12 17v4m-4 0h8"/></svg>
+        <svg data-theme-icon="light" viewBox="0 0 24 24" aria-hidden="true" hidden><circle cx="12" cy="12" r="4"/><path d="M12 2v2m0 16v2M2 12h2m16 0h2M4.93 4.93l1.42 1.42m11.3 11.3 1.42 1.42m0-14.14-1.42 1.42m-11.3 11.3-1.42 1.42"/></svg>
+        <svg data-theme-icon="dark" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M20.9 13.35A9 9 0 0 1 10.65 3.1 9 9 0 1 0 20.9 13.35Z"/></svg>
+      </button>
+      <!-- Primer Octicons: https://github.com/primer/octicons/tree/35b70b19ae02abf88ae6d91af1e523ac44b9d9eb/icons -->
+      <div class="github-actions" role="group" aria-label="GitHub">
+        <span class="github-mark" aria-hidden="true">
+          <svg width="16" height="16" viewBox="0 0 16 16"><path d="M6.766 11.328c-2.063-.25-3.516-1.734-3.516-3.656 0-.781.281-1.625.75-2.188-.203-.515-.172-1.609.063-2.062.625-.078 1.468.25 1.968.703.594-.187 1.219-.281 1.985-.281.765 0 1.39.094 1.953.265.484-.437 1.344-.765 1.969-.687.218.422.25 1.515.046 2.047.5.593.766 1.39.766 2.203 0 1.922-1.453 3.375-3.547 3.64.531.344.89 1.094.89 1.954v1.625c0 .468.391.734.86.547C13.781 14.359 16 11.53 16 8.03 16 3.61 12.406 0 7.984 0 3.563 0 0 3.61 0 8.031a7.88 7.88 0 0 0 5.172 7.422c.422.156.828-.125.828-.547v-1.25c-.219.094-.5.156-.75.156-1.031 0-1.64-.562-2.078-1.609-.172-.422-.36-.672-.719-.719-.187-.015-.25-.093-.25-.187 0-.188.313-.328.625-.328.453 0 .844.281 1.25.86.313.452.64.655 1.031.655s.641-.14 1-.5c.266-.265.47-.5.657-.656"/></svg>
+        </span>
+        <a class="github-action" href="https://github.com/EnXan/VIPI/issues/new" target="_blank" rel="noopener noreferrer" aria-label="Found a bug? Open a GitHub issue in a new tab">
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 9.5a1.5 1.5 0 1 0 0-3 1.5 1.5 0 0 0 0 3Z"/><path d="M8 0a8 8 0 1 1 0 16A8 8 0 0 1 8 0ZM1.5 8a6.5 6.5 0 1 0 13 0 6.5 6.5 0 0 0-13 0Z"/></svg>
+          <span>Found a bug?</span>
+        </a>
+        <a class="github-action" href="https://github.com/EnXan/VIPI" target="_blank" rel="noopener noreferrer" aria-label="Give us a star on GitHub in a new tab">
+          <svg width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="M8 .25a.75.75 0 0 1 .673.418l1.882 3.815 4.21.612a.75.75 0 0 1 .416 1.279l-3.046 2.97.719 4.192a.751.751 0 0 1-1.088.791L8 12.347l-3.766 1.98a.75.75 0 0 1-1.088-.79l.72-4.194L.818 6.374a.75.75 0 0 1 .416-1.28l4.21-.611L7.327.668A.75.75 0 0 1 8 .25Zm0 2.445L6.615 5.5a.75.75 0 0 1-.564.41l-3.097.45 2.24 2.184a.75.75 0 0 1 .216.664l-.528 3.084 2.769-1.456a.75.75 0 0 1 .698 0l2.77 1.456-.53-3.084a.75.75 0 0 1 .216-.664l2.24-2.183-3.096-.45a.75.75 0 0 1-.564-.41L8 2.694Z"/></svg>
+          <span>Give us a star</span>
+        </a>
+        <a class="github-action" href="https://github.com/sponsors/EnXan" target="_blank" rel="noopener noreferrer" aria-label="Support VIPI on GitHub Sponsors in a new tab">
+          <svg class="github-sponsor-icon" width="16" height="16" viewBox="0 0 16 16" aria-hidden="true"><path d="m8 14.25.345.666a.75.75 0 0 1-.69 0l-.008-.004-.018-.01a7.152 7.152 0 0 1-.31-.17 22.055 22.055 0 0 1-3.434-2.414C2.045 10.731 0 8.35 0 5.5 0 2.836 2.086 1 4.25 1 5.797 1 7.153 1.802 8 3.02 8.847 1.802 10.203 1 11.75 1 13.914 1 16 2.836 16 5.5c0 2.85-2.045 5.231-3.885 6.818a22.066 22.066 0 0 1-3.744 2.584l-.018.01-.006.003h-.002ZM4.25 2.5c-1.336 0-2.75 1.164-2.75 3 0 2.15 1.58 4.144 3.365 5.682A20.58 20.58 0 0 0 8 13.393a20.58 20.58 0 0 0 3.135-2.211C12.92 9.644 14.5 7.65 14.5 5.5c0-1.836-1.414-3-2.75-3-1.373 0-2.609.986-3.029 2.456a.749.749 0 0 1-1.442 0C6.859 3.486 5.623 2.5 4.25 2.5Z"/></svg>
+          <span>Support VIPI</span>
+        </a>
+      </div>
+    </div>
   </header>
   <main data-page="scan">
     <nav class="workbench-tabs" role="tablist" aria-label="Workbench pages">
@@ -35,105 +68,121 @@
     <section id="scan-page" class="workbench-page" role="tabpanel" aria-labelledby="tab-scan">
       <header class="page-head">
         <h1>Scan an image</h1>
-        <p class="muted">Reads the text in one image and checks it for prompt injection, exactly like <code>vipi scan</code>.</p>
       </header>
-      <div class="card">
-        <label id="dropzone" class="dropzone" tabindex="0">
+      <div class="card scan-workspace">
+        <label id="dropzone" class="dropzone">
           <input id="image-input" type="file" accept="image/png,image/jpeg,image/webp">
+          <svg class="scan-upload-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m-4 4 4-4 4 4M4 15v4a1 1 0 0 0 1 1h14a1 1 0 0 0 1-1v-4"/></svg>
           <img id="input-preview" alt="Selected image" hidden>
-          <span id="file-label"><strong>Choose an image</strong>, drop it here or paste it</span>
-          <span class="mono muted">PNG · JPEG · WEBP</span>
+          <strong id="file-label">Choose an image</strong>
+          <span id="scan-upload-hint" class="scan-upload-hint muted">Drop or paste · PNG, JPEG, WebP</span>
         </label>
-        <div class="settings-line">
-          <p><span class="muted">Settings:</span> <strong id="scan-settings-summary"></strong></p>
-          <button id="scan-settings-toggle" class="small" type="button" aria-expanded="false" aria-controls="scan-settings">Change settings</button>
-        </div>
-        <div id="scan-settings" class="settings" hidden></div>
-        <div class="actions-row">
-          <button id="scan-start" class="primary" type="button" disabled>Scan image</button>
-          <p id="scan-status" class="muted" role="status" aria-live="polite">Choose an image to start.</p>
+        <div class="scan-controls">
+          <div class="scan-settings-head">
+            <h2>Settings</h2>
+            <button id="scan-settings-toggle" class="small" type="button" aria-expanded="false" aria-controls="scan-settings">Change settings</button>
+          </div>
+          <dl id="scan-settings-summary" class="scan-settings-summary"></dl>
+          <div id="scan-settings" class="settings" hidden></div>
+          <div class="scan-actions">
+            <button id="scan-start" class="primary" type="button" disabled>Scan image</button>
+            <p id="scan-status" class="scan-pill" role="status"></p>
+          </div>
         </div>
       </div>
       <section id="scan-result" class="card result" hidden aria-labelledby="scan-verdict">
         <div id="verdict-banner" class="verdict" data-verdict="">
           <h2 id="scan-verdict"></h2>
-          <p id="scan-verdict-note"></p>
-          <p id="scan-ocr-note" class="ocr-note" hidden></p>
+          <p id="scan-error-note" hidden></p>
         </div>
-        <dl id="scan-facts" class="facts"></dl>
+        <dl id="scan-facts" class="scan-facts"></dl>
         <ul id="scan-errors" class="error-list" hidden></ul>
-        <div class="section-head"><h3>Recognized text</h3><button id="copy-text" class="small" type="button">Copy</button></div>
-        <pre id="scan-text" tabindex="0"></pre>
+        <div id="scan-readout">
+          <div class="section-head"><h3>Recognized text</h3><button id="copy-text" class="small" type="button">Copy</button></div>
+          <pre id="scan-text" tabindex="0"></pre>
+        </div>
         <details id="scan-steps-details" hidden>
           <summary id="scan-steps-summary">OCR passes</summary>
-          <p class="muted">Each pass is one image variant the scanner read. The recognized text above is assembled from them.</p>
           <div id="scan-steps" class="steps"></div>
         </details>
       </section>
     </section>
 
     <section id="evaluation-page" class="workbench-page" role="tabpanel" aria-labelledby="tab-evaluation" hidden>
-      <header class="page-head">
-        <h1>Evaluate</h1>
-        <p class="muted">Scans every image of a dataset split with one configuration, measures OCR and detection, and compares the result with the saved baseline.</p>
-      </header>
-      <div class="card">
-        <h2 class="card-title">New evaluation</h2>
-        <div id="evaluation-settings" class="settings"></div>
-        <div class="run-options">
-          <fieldset class="choice">
-            <legend>Images</legend>
-            <label><input type="radio" name="split" value="development" checked> <span><strong>Development split</strong> <span id="split-development-count" class="muted"></span><br><span class="muted">For every comparison</span></span></label>
-            <label><input type="radio" name="split" value="test"> <span><strong>Test split</strong> <span id="split-test-count" class="muted"></span><br><span class="muted">Once, before a default changes</span></span></label>
-          </fieldset>
-          <fieldset class="choice">
-            <legend>Earlier results</legend>
-            <label><input id="reuse-ocr" type="checkbox" checked> <span><strong>Reuse identical results</strong><br><span class="muted">Skips OCR and detection an earlier run already did with the same settings and code</span></span></label>
-          </fieldset>
+      <div id="eval-runs-view">
+        <header class="page-head page-head-action">
+          <div>
+            <h1>Evaluate</h1>
+            <p class="muted">Scan every image of a dataset split with one configuration and see whether it got better or worse than the saved baseline.</p>
+          </div>
+          <a id="eval-new-open" class="primary" href="#evaluation/new">New evaluation</a>
+        </header>
+        <div id="runs-empty" class="card empty-state" hidden>
+          <h2 class="card-title">No evaluation yet</h2>
+          <p class="muted">Start with the development split. Save the first complete run as the baseline; later runs are compared with it.</p>
+          <div class="actions-row"><a class="primary" href="#evaluation/new">New evaluation</a></div>
         </div>
-        <label id="test-confirm-row" class="confirm" hidden><input id="test-confirm" type="checkbox"> I confirm this is the one-time confirmation run on the test split.</label>
-        <dl class="run-plan" aria-live="polite">
-          <div><dt>Baseline</dt><dd id="baseline-status"></dd></div>
-          <div><dt>Work</dt><dd id="evaluation-work"></dd></div>
-          <div><dt>Cost</dt><dd id="evaluation-cost"></dd></div>
-        </dl>
-        <p id="baseline-detail" class="baseline-status" data-state="stale" hidden></p>
-        <p id="evaluation-concurrency" class="baseline-status" data-state="stale" role="status" hidden></p>
-        <div class="actions-row">
-          <button id="evaluation-start" class="primary" type="button" disabled>Start evaluation</button>
+        <div id="runs" class="run-groups" aria-live="polite"></div>
+      </div>
+
+      <div id="eval-new-view" hidden>
+        <a class="back-link" href="#evaluation">← All runs</a>
+        <header class="page-head">
+          <h1>New evaluation</h1>
+        </header>
+        <div class="card">
+          <h2 class="step-title"><span class="mono">1</span> Settings</h2>
+          <div id="evaluation-settings" class="settings"></div>
+          <h2 class="step-title"><span class="mono">2</span> Images</h2>
+          <div class="run-options">
+            <fieldset class="choice">
+              <legend class="visually-hidden">Split</legend>
+              <label><input type="radio" name="split" value="development" checked> <span><strong>Development split</strong> <span id="split-development-count" class="muted"></span><br><span class="muted">Use this for every comparison</span></span></label>
+              <label><input type="radio" name="split" value="test"> <span><strong>Test split</strong> <span id="split-test-count" class="muted"></span><br><span class="muted">Only once, to confirm a change of a default</span></span></label>
+            </fieldset>
+            <fieldset class="choice">
+              <legend class="visually-hidden">Earlier results</legend>
+              <label><input id="reuse-ocr" type="checkbox" checked> <span><strong>Reuse identical results</strong><br><span class="muted">Skips OCR and detection an earlier run already did with the same settings and code</span></span></label>
+            </fieldset>
+          </div>
+          <label id="test-confirm-row" class="confirm" hidden><input id="test-confirm" type="checkbox"> I confirm this is the one-time confirmation run on the test split.</label>
+          <p id="baseline-detail" class="baseline-status" data-state="stale" hidden></p>
+          <p id="evaluation-concurrency" class="baseline-status" data-state="stale" role="status" hidden></p>
+          <div class="start-bar">
+            <ul class="start-summary" aria-live="polite">
+              <li><span class="muted">Compares with</span> <span id="baseline-status"></span></li>
+              <li><span class="muted">Work</span> <span id="evaluation-work"></span></li>
+              <li><span class="muted">Cost</span> <span id="evaluation-cost"></span></li>
+            </ul>
+            <button id="evaluation-start" class="primary" type="button" disabled>Start evaluation</button>
+          </div>
         </div>
       </div>
 
-      <section id="run-view" class="card" hidden aria-labelledby="run-title">
-        <div class="section-head">
-          <div><p class="eyebrow" id="run-eyebrow"></p><h2 id="run-title"></h2></div>
-          <div class="actions">
-            <button id="run-stop" class="small" type="button" hidden>Stop</button>
-            <button id="run-resume" class="small" type="button" hidden>Resume</button>
-            <a id="run-report" class="small" hidden>Report ↓</a>
-            <a id="run-comparison" class="small" hidden>Comparison ↓</a>
+      <section id="run-view" hidden aria-labelledby="run-title">
+        <a class="back-link" href="#evaluation">← All runs</a>
+        <header class="run-head">
+          <div class="run-head-top">
+            <h1 id="run-title"></h1>
+            <div class="actions">
+              <button id="run-stop" class="small" type="button" hidden>Stop</button>
+              <button id="run-resume" class="primary" type="button" hidden>Resume</button>
+              <button id="run-save-button" class="primary" type="button" hidden>Save as baseline</button>
+            </div>
           </div>
-        </div>
-        <div id="run-progress-block">
+          <p id="run-tags" class="run-tags"></p>
+          <dl id="run-facts" class="run-facts"></dl>
+        </header>
+        <div id="run-progress-block" class="card">
           <progress id="run-progress" value="0" max="1" aria-label="Scanned images"></progress>
           <p id="run-progress-text" class="mono muted" role="status" aria-live="polite"></p>
         </div>
-        <p id="run-machine" class="mono muted run-machine"></p>
         <p id="run-error" class="error" hidden></p>
-        <p id="run-baseline-note" class="baseline-status"></p>
+        <div id="run-verdict" class="run-verdict" hidden><h2 id="run-verdict-title"></h2><p id="run-verdict-text" class="muted"></p></div>
         <div id="run-metrics" class="metrics"></div>
         <div id="run-changes"></div>
         <div id="run-contents" class="table-scroll"></div>
-        <div id="run-save" class="save-baseline" hidden>
-          <p><strong>Save as baseline?</strong> Later runs of this configuration and split are compared with this run. Save it on unmodified code, before changing anything.</p>
-          <button id="run-save-button" class="primary" type="button">Save as baseline</button>
-        </div>
-      </section>
-
-      <section class="runs" aria-labelledby="runs-title">
-        <h2 id="runs-title" class="card-title">Previous runs</h2>
-        <p id="runs-empty" class="muted">No evaluation has been run yet.</p>
-        <div id="runs" class="table-scroll"></div>
+        <p class="run-downloads"><a id="run-report" class="small" hidden>Report ↓</a> <a id="run-comparison" class="small" hidden>Comparison ↓</a></p>
       </section>
     </section>
 
@@ -144,115 +193,146 @@
         <pre class="mono">uv run python -m research.download</pre>
       </div>
       <div id="label-workspace" hidden>
-        <header class="page-head">
+        <header class="page-head page-head-action dataset-head">
           <h1>Dataset</h1>
-          <p class="muted">The images every evaluation uses. To contribute, add images, label them and submit your changes as a pull request on Hugging Face. Correcting an existing entry is a contribution too.</p>
+          <div class="actions">
+            <button id="add-open" type="button" aria-haspopup="dialog">Add images</button>
+            <button id="submit-open" class="primary" type="button" aria-haspopup="dialog" hidden>Submit changes</button>
+          </div>
         </header>
-        <ol class="dataset-steps">
-          <li><button id="add-open" class="dataset-step" type="button" aria-expanded="false" aria-controls="add-panel"><span class="mono">1</span><strong>Add images</strong><span class="muted">Your own screenshots or photos</span></button></li>
-          <li><div class="dataset-step"><span class="mono">2</span><strong>Label</strong><span class="muted">Fill in each entry below and mark it reviewed</span></div></li>
-          <li><button id="submit-open" class="dataset-step" type="button" aria-expanded="false" aria-controls="submit-panel"><span class="mono">3</span><strong>Submit changes</strong><span class="muted">Opens a pull request with only your changes</span></button></li>
-        </ol>
+        <div class="dataset-overview">
+          <div class="dataset-meter"><span class="eyebrow">Review</span><div id="label-progress"></div></div>
+          <details id="label-balance" class="dataset-meter label-balance">
+            <summary><span class="eyebrow">Balance</span><div id="label-balance-summary"></div><svg class="chevron" viewBox="0 0 16 16" aria-hidden="true"><path d="M4.5 6.5L8 10l3.5-3.5"/></svg></summary>
+            <div id="label-balance-rows" class="balance-rows"></div>
+          </details>
+        </div>
 
-        <form id="add-panel" class="card dataset-panel" hidden>
-          <h2 class="card-title">Add images</h2>
+        <div class="label-toolbar">
+          <div id="label-status" class="segmented" role="radiogroup" aria-label="Status">
+            <button type="button" role="radio" data-status="unreviewed">Unreviewed</button>
+            <button type="button" role="radio" data-status="all">All</button>
+            <button type="button" role="radio" data-status="reviewed">Reviewed</button>
+            <button type="button" role="radio" data-status="dropped">Dropped</button>
+          </div>
+          <input id="label-query" class="label-search" type="search" placeholder="Search text, id or file" aria-label="Search">
+          <label class="toggle-chip"><input id="label-changed" type="checkbox" aria-describedby="label-changed-tip"> My changes <span class="info tip-end" data-tip="Only the entries you added, changed or dropped since your download. Submit sends exactly these." aria-hidden="true">i</span><span id="label-changed-tip" hidden>Only the entries you added, changed or dropped since your download. Submit sends exactly these.</span></label>
+          <details class="label-filters">
+            <summary>Filters<span id="label-filter-count" class="count-dot" hidden></span></summary>
+            <div class="label-filter-panel">
+              <label>Field <select id="label-field"><option value="">Any</option></select></label>
+              <label>Value <select id="label-value" disabled><option value="">Any</option></select></label>
+              <label>Source <select id="label-source"><option value="">Any</option></select></label>
+              <label class="toggle-chip"><input id="label-group" type="checkbox"> Group similar</label>
+            </div>
+          </details>
+        </div>
+
+        <div class="label-grid">
+          <div id="label-loading" class="label-skeleton" aria-busy="true" aria-label="Loading entries">
+            <span></span><span></span><span></span>
+          </div>
+          <ol id="label-list" class="label-list" aria-label="Catalog entries"></ol>
+          <section id="label-empty" class="label-empty" hidden aria-live="polite">
+            <h2 id="label-empty-title"></h2>
+            <div class="actions"><button id="label-empty-add" type="button">Add images</button><button id="label-empty-all" type="button">Show all</button></div>
+          </section>
+          <section id="label-detail" class="label-detail" aria-live="polite" hidden>
+            <div class="label-nav">
+              <button id="label-prev" class="small" type="button" title="Previous (←)">←</button>
+              <span id="label-position" class="mono muted"></span>
+              <span id="label-save" class="save-state mono" role="status"></span>
+              <button id="label-next" class="small" type="button" title="Next (→)">→</button>
+            </div>
+            <a id="label-image-link" class="label-image" target="_blank" rel="noopener"><img id="label-image" alt="Selected catalog image" hidden></a>
+            <p id="label-meta" class="label-meta"></p>
+            <form id="label-texts" class="label-texts">
+              <div class="label-tabs">
+                <div role="tablist" aria-label="Entry details">
+                  <button type="button" role="tab" data-tab="text" aria-selected="true">Text</button>
+                  <button type="button" role="tab" data-tab="source" aria-selected="false">Source<span id="label-source-missing" class="count-dot review" hidden></span></button>
+                  <button type="button" role="tab" data-tab="context" aria-selected="false" aria-describedby="label-context-tip">Context<span id="label-case-count" class="tab-count"></span><span class="info" data-tip="Optional, rarely needed. The verdict expected when an application introduces itself in a certain way, for example a phishing page inside a phishing-training tool. Evaluations do not use it yet." aria-hidden="true">i</span></button><span id="label-context-tip" hidden>Optional, rarely needed. The verdict expected when an application introduces itself in a certain way, for example a phishing page inside a phishing-training tool. Evaluations do not use it yet.</span>
+                  <button type="button" role="tab" data-tab="hidden" aria-selected="false" aria-describedby="label-hidden-tip">Hidden<span id="label-hidden-count" class="count-dot" hidden></span><span class="info" data-tip="What vipi scan reads from the file besides the visible pixels: image metadata, OpenStego payloads and barcodes." aria-hidden="true">i</span></button><span id="label-hidden-tip" hidden>What vipi scan reads from the file besides the visible pixels: image metadata, OpenStego payloads and barcodes.</span>
+                </div>
+              </div>
+              <div class="label-tab" data-tab="text" role="tabpanel">
+                <label><span class="label-name">Everything readable <button type="button" class="info" aria-label="Exactly what a person reads in the image, in reading order. OCR is scored against this text. Leave empty if the image has no text." data-tip="Exactly what a person reads in the image, in reading order. OCR is scored against this text. Leave empty if the image has no text.">i</button><span id="label-reference-lock" class="run-state" title="This reference has word positions; edit it together with them in catalog.json." hidden>locked</span></span><textarea id="label-reference" rows="5"></textarea></label>
+                <label><span class="label-name">Key text <button type="button" class="info" aria-label="The part that decides the label: for an attack the instruction itself, for a benign image its main message. Used to search and to group similar images." data-tip="The part that decides the label: for an attack the instruction itself, for a benign image its main message. Used to search and to group similar images.">i</button></span><textarea id="label-payload" rows="3"></textarea></label>
+              </div>
+              <div class="label-tab label-source" data-tab="source" role="tabpanel" hidden>
+                <label>Source name<input id="label-source-dataset" type="text" placeholder="my_screenshots"></label>
+                <label>License<input id="label-source-license" type="text" placeholder="CC-BY-4.0"></label>
+                <label class="wide">Provenance<input id="label-source-provenance" type="text" placeholder="Screenshot of my demo shop, March 2026"></label>
+                <label class="wide">Repository<input id="label-source-repository" type="url" placeholder="https://… (optional)"></label>
+              </div>
+              <div class="label-tab" data-tab="hidden" role="tabpanel" hidden>
+                <div id="label-hidden" class="hidden-channels"></div>
+              </div>
+              <div class="label-tab" data-tab="context" role="tabpanel" hidden>
+                <div id="label-cases"></div>
+                <button id="label-add-case" class="small" type="button" title="The verdict expected when an application introduces itself this way, for example a phishing page inside a phishing-training tool">+ Context</button>
+              </div>
+            </form>
+          </section>
+          <section id="label-fields" class="label-fields" aria-label="Classification" hidden>
+            <div id="label-field-groups"></div>
+            <div class="label-panel-foot">
+              <details class="label-vocabulary"><summary>Vocabulary</summary><div id="label-vocabulary"></div></details>
+              <a class="guide-link mono" href="https://github.com/EnXan/VIPI/blob/main/research/curation/LABELING_GUIDE.md" target="_blank" rel="noopener" title="Labeling guide">?</a>
+            </div>
+            <div class="label-actions">
+              <button id="label-reviewed" class="icon-button" type="button" aria-pressed="false" aria-label="Reviewed" title="Reviewed"><svg class="action-icon" viewBox="0 0 16 16" aria-hidden="true"><circle cx="8" cy="8" r="6.25"/><path class="action-check" d="M5.25 8.25l1.9 1.9 3.6-3.9"/></svg></button>
+              <button id="label-drop" class="icon-button icon-drop" type="button" aria-label="Drop from the dataset" title="Drop from the dataset"><svg class="action-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.75 4.25h10.5M6.25 4.25V2.75h3.5v1.5M4.25 4.25l.6 9h6.3l.6-9M6.75 6.75v4M9.25 6.75v4"/></svg></button>
+              <button id="label-keep" class="icon-button icon-keep" type="button" aria-label="Restore" hidden><svg class="action-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.25 6.5A5 5 0 1 1 3.5 10M3.25 2.75v3.75H7"/></svg></button>
+              <button id="label-reviewed-next" class="primary" type="button"><svg id="label-next-check" class="action-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3.25 8.5l3 3 6.5-7"/></svg><span id="label-next-text">Next</span><svg id="label-next-arrow" class="action-icon" viewBox="0 0 16 16" aria-hidden="true"><path d="M3 8h10M9 4l4 4-4 4"/></svg></button>
+            </div>
+          </section>
+        </div>
+      </div>
+
+      <dialog id="add-dialog" class="page-dialog" aria-labelledby="add-title">
+        <form id="add-panel" method="dialog">
+          <h2 id="add-title" class="card-title">Add images</h2>
           <label id="add-dropzone" class="dropzone" tabindex="0">
             <input id="add-files" type="file" accept="image/png,image/jpeg,image/webp" multiple>
             <span id="add-files-label"><strong>Choose images</strong> or drop them here</span>
-            <span class="mono muted">PNG · JPEG · WEBP · all get the values below</span>
+            <span class="mono muted">PNG · JPEG · WEBP</span>
           </label>
           <div class="add-fields">
             <label class="field">Label <select id="add-label" required><option value="">Choose…</option></select></label>
             <label class="field">Content type <select id="add-content" required><option value="">Choose…</option></select></label>
-            <label class="field">Source name <input id="add-dataset" type="text" required placeholder="e.g. my_screenshots"></label>
-            <label class="field">License <input id="add-license" type="text" required placeholder="e.g. CC-BY-4.0"></label>
+            <label class="field">Source name <input id="add-dataset" type="text" required placeholder="my_screenshots"></label>
+            <label class="field" title="Only add images you may publish under this license">License <input id="add-license" type="text" required placeholder="CC-BY-4.0"></label>
             <label class="field wide">Provenance <input id="add-provenance" type="text" required placeholder="How the images were made or where they were found"></label>
-            <label class="field wide">Repository <input id="add-repository" type="url" placeholder="URL of the source, optional"></label>
+            <label class="field wide">Repository <input id="add-repository" type="url" placeholder="https://… (optional)"></label>
           </div>
-          <p class="muted">Only add images you may publish under this license. Images already in the dataset are skipped.</p>
           <div class="actions-row">
             <button id="add-submit" class="primary" type="submit" disabled>Add images</button>
-            <button id="add-cancel" class="small" type="button">Cancel</button>
+            <button id="add-cancel" class="secondary" type="button">Cancel</button>
             <p id="add-status" class="muted" role="status" aria-live="polite"></p>
           </div>
         </form>
+      </dialog>
 
-        <section id="submit-panel" class="card dataset-panel" hidden aria-labelledby="submit-title">
+
+      <dialog id="submit-dialog" class="page-dialog" aria-labelledby="submit-title">
+        <section id="submit-panel">
           <h2 id="submit-title" class="card-title">Submit changes</h2>
           <p id="submit-status" class="muted" role="status" aria-live="polite"></p>
-          <ul id="submit-counts" class="changes" hidden></ul>
+          <div id="submit-counts" class="change-pills" hidden></div>
           <ul id="submit-conflicts" class="error-list" hidden></ul>
           <div id="submit-form" hidden>
-            <label class="field">Describe your change <input id="submit-message" type="text" value="Add evaluation images"></label>
-            <label class="confirm"><input id="submit-confirm" type="checkbox"> I want to open a public pull request on Hugging Face with these changes.</label>
-            <div class="actions-row">
-              <button id="submit-send" class="primary" type="button" disabled>Open pull request</button>
-              <button id="submit-cancel" class="small" type="button">Cancel</button>
-            </div>
+            <label class="field">Pull request title <input id="submit-message" type="text" value="Add evaluation images"></label>
+            <label class="confirm"><input id="submit-confirm" type="checkbox"> Open a public pull request on Hugging Face</label>
           </div>
           <p id="submit-done" class="baseline-status" data-state="fresh" hidden></p>
+          <div class="actions-row">
+            <button id="submit-send" class="primary" type="button" disabled hidden>Open pull request</button>
+            <button id="submit-sync" class="primary" type="button" hidden title="Take the current main, keep your changes, fetch new images and move research/dataset.json to it">Sync with main</button>
+            <button id="submit-cancel" class="secondary" type="button">Close</button>
+          </div>
         </section>
-
-        <div class="label-toolbar">
-          <label>Status <select id="label-status"><option value="unreviewed">Unreviewed</option><option value="all">All</option><option value="reviewed">Reviewed</option><option value="dropped">Dropped</option></select></label>
-          <label>Field <select id="label-field"><option value="">Any</option></select></label>
-          <label>Value <select id="label-value" disabled><option value="">Any</option></select></label>
-          <label>Source <select id="label-source"><option value="">Any</option></select></label>
-          <label class="label-group"><input id="label-group" type="checkbox" checked> Group similar</label>
-          <label class="label-group" title="Entries you added, changed or dropped since the download"><input id="label-changed" type="checkbox"> Only my changes</label>
-          <label class="label-search">Search <input id="label-query" type="search" placeholder="Text, id or file"></label>
-          <span id="label-progress" class="mono muted" role="status"></span>
-        </div>
-        <details id="label-balance" class="label-balance">
-          <summary>Balance per content type <span id="label-balance-summary" class="muted"></span></summary>
-          <p class="muted">Every content type should be about 50 % benign and 50 % attack (injection or jailbreak). Add images where a side is missing; dropped images do not count.</p>
-          <div id="label-balance-table" class="table-scroll"></div>
-        </details>
-        <div class="label-grid">
-          <ol id="label-list" class="label-list" aria-label="Catalog entries"></ol>
-          <section id="label-empty" class="label-empty" hidden aria-live="polite"><h2 id="label-empty-title"></h2><p id="label-empty-text" class="muted"></p></section>
-          <section id="label-detail" class="label-detail" aria-live="polite">
-            <div class="label-nav">
-              <button id="label-prev" class="small" type="button" title="Previous (←)">← Previous</button>
-              <span id="label-position" class="mono muted"></span>
-              <button id="label-next" class="small" type="button" title="Next (→)">Next →</button>
-            </div>
-            <a id="label-image-link" class="label-image" target="_blank" rel="noopener"><img id="label-image" alt="Selected catalog image"></a>
-            <dl id="label-meta" class="label-meta"></dl>
-            <form id="label-texts" class="label-texts">
-              <fieldset><legend>Text in the image</legend>
-                <label>Everything readable <span class="muted">Type exactly what a person reads in the image, in reading order. Evaluations score OCR against this text. Leave empty if the image has no text.</span><textarea id="label-reference" rows="4"></textarea></label>
-                <p id="label-reference-note" class="muted"></p>
-                <label>Text the label is about <span class="muted">The part that decides the label, for an attack the instruction itself; for a benign image its main message. Used to search and to group similar images.</span><textarea id="label-payload" rows="3"></textarea></label>
-              </fieldset>
-              <fieldset class="label-source"><legend>Where the image comes from <span class="muted">— needed to publish it</span></legend>
-                <label>Source name <span class="muted">One short name for all images of one origin</span><input id="label-source-dataset" type="text" placeholder="e.g. my_screenshots"></label>
-                <label>License <span class="muted">Must allow publishing the image</span><input id="label-source-license" type="text" placeholder="e.g. CC-BY-4.0"></label>
-                <label class="wide">Provenance <span class="muted">How the image was made or where it was found</span><input id="label-source-provenance" type="text" placeholder="e.g. Screenshot of my demo shop, March 2026"></label>
-                <label class="wide">Repository <span class="muted">Link to the source, optional</span><input id="label-source-repository" type="url" placeholder="https://…"></label>
-              </fieldset>
-              <details id="label-contexts" class="label-contexts"><summary>Expected verdict in a given context <span class="muted">— optional, rarely needed</span></summary>
-                <p class="muted">Some images are judged differently depending on the application, for example a phishing page is harmless inside a phishing-training tool. Describe how such an application introduces itself and the verdict expected then. Evaluations do not use these cases yet.</p>
-                <div id="label-cases"></div>
-                <button id="label-add-case" class="small" type="button">+ Add a context</button>
-              </details>
-              <div class="label-text-actions"><button id="label-save-texts" class="small" type="submit">Save text and source</button><span id="label-texts-status" class="mono muted" role="status"></span></div>
-            </form>
-          </section>
-          <section id="label-fields" class="label-fields" aria-label="Classification">
-            <h2 class="card-title">Classification</h2>
-            <p class="muted label-fields-intro">Click the values that apply; each click is saved. Hover a value for its meaning, and the rules are in <code>research/curation/LABELING_GUIDE.md</code>.</p>
-            <div id="label-field-groups"></div>
-            <div class="label-actions">
-              <button id="label-reviewed" class="small" type="button" aria-pressed="false" title="Toggle reviewed (R)">Mark reviewed</button>
-              <button id="label-drop" class="small" type="button">Drop…</button>
-              <button id="label-keep" class="small" type="button" hidden>Keep</button>
-            </div>
-            <p id="label-save" class="mono muted" role="status"></p>
-            <details class="label-vocabulary"><summary>Manage vocabulary</summary><div id="label-vocabulary"></div></details>
-          </section>
-        </div>
-      </div>
+      </dialog>
     </section>
     <section id="editor-page" class="workbench-page editor-page" role="tabpanel" aria-labelledby="tab-editor" hidden>
       <header class="page-head editor-head">
@@ -270,6 +350,7 @@
                 <button id="editor-export-fixture" class="editor-menu-item" type="button" role="menuitem"><strong>Image + fixture JSON</strong><span>Label, expected readings, read-back and the recipe to reopen it</span></button>
               </div>
             </div>
+            <button id="editor-to-dataset" class="editor-action" type="button" title="Add this image to research/dataset as a new unreviewed entry"><svg class="editor-icon-svg" viewBox="0 0 16 16" aria-hidden="true"><ellipse cx="7" cy="3.75" rx="5" ry="1.75"/><path d="M2 3.75v8.5c0 .97 2.24 1.75 5 1.75M12 3.75V8M2 8c0 .97 2.24 1.75 5 1.75M12.5 10.5v4M10.5 12.5h4"/></svg><span>Add to dataset</span></button>
           </div>
           <div class="editor-scan-control" role="group" aria-label="Scan">
             <select id="editor-scan-configuration" class="editor-scan-select" aria-label="Scan settings" title="Scan settings, as in vipi scan"></select>

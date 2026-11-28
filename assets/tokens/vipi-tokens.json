@@ -23,5 +23,35 @@
     "clear_space": "2 pixel units",
     "min_width_px": 96,
     "min_width_px_stacked": 48
+  },
+  "interface": {
+    "light": {
+      "bg": "#F4F4F1",
+      "surface": "#FFFFFF",
+      "raised": "#EFEEEA",
+      "line": "#E2E1DC",
+      "line-strong": "#C9C7C0",
+      "text": "#22231F",
+      "muted": "#6E6C66",
+      "accent": "#2F7F82",
+      "on-accent": "#F4FBFB",
+      "clean": "#3E9A63",
+      "review": "#C68A2E",
+      "injection": "#C9474B"
+    },
+    "dark": {
+      "bg": "#1E1E1C",
+      "surface": "#272725",
+      "raised": "#302F2C",
+      "line": "#363532",
+      "line-strong": "#4A4945",
+      "text": "#E8E6E1",
+      "muted": "#A09E98",
+      "accent": "#7DB3AC",
+      "on-accent": "#142926",
+      "clean": "#6DB487",
+      "review": "#D9A957",
+      "injection": "#D9696C"
+    }
   }
 }

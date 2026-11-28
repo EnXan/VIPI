@@ -33,6 +33,8 @@ chose to submit only the changes.
   only one side changed) and opens a pull request with `parent_commit` set to
   that `main`. An entry changed on `main` since the download, or the same id
   added there with other content, is a conflict and nothing is uploaded.
+  (Revised by [ADR 0099](0099-dataset-sync-moves-the-pin.md): not when `main`
+  already holds your version; **Sync with main** replays your changes.)
   `--dry-run` shows the plan.
 - **Workbench.** The Label tab is renamed **Dataset** and leads through the
   contribution in three steps: **Add images** (multipart upload into the same

@@ -11,4 +11,30 @@
   --vipi-status-clean: #30A46C;
   --vipi-font-sans: Geist, 'Helvetica Neue', Arial, sans-serif;
   --vipi-font-mono: 'Geist Mono', ui-monospace, Menlo, monospace;
+
+  /* Interface themes (ADR 0098): light "paper" and dark "graphite"; the logo keeps Ink and Paper. */
+  --vipi-light-bg: #F4F4F1;
+  --vipi-light-surface: #FFFFFF;
+  --vipi-light-raised: #EFEEEA;
+  --vipi-light-line: #E2E1DC;
+  --vipi-light-line-strong: #C9C7C0;
+  --vipi-light-text: #22231F;
+  --vipi-light-muted: #6E6C66;
+  --vipi-light-accent: #2F7F82;
+  --vipi-light-on-accent: #F4FBFB;
+  --vipi-light-clean: #3E9A63;
+  --vipi-light-review: #C68A2E;
+  --vipi-light-injection: #C9474B;
+  --vipi-dark-bg: #1E1E1C;
+  --vipi-dark-surface: #272725;
+  --vipi-dark-raised: #302F2C;
+  --vipi-dark-line: #363532;
+  --vipi-dark-line-strong: #4A4945;
+  --vipi-dark-text: #E8E6E1;
+  --vipi-dark-muted: #A09E98;
+  --vipi-dark-accent: #7DB3AC;
+  --vipi-dark-on-accent: #142926;
+  --vipi-dark-clean: #6DB487;
+  --vipi-dark-review: #D9A957;
+  --vipi-dark-injection: #D9696C;
 }

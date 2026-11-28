@@ -226,6 +226,29 @@ footer { border-top: 1px solid var(--line); padding-top: 24px; display: flex; ju
         <span class="pill" style="color:var(--review)"><i></i>Review · #F5A524</span>
         <span class="pill" style="color:var(--clean)"><i></i>Clean · #30A46C</span>
       </div>
+      <h3>Interface themes</h3>
+      <p>The workbench has a light and a dark theme with softer contrast than Ink and Paper, so long sessions stay calm. Each has one accent, a muted petrol that echoes the CLI's cyan; it marks only what you can click or select, never a result. Status colors are muted to match. The logo stays in Ink or Paper.</p>
+      <p class="label">Light · paper</p>
+      <div class="swatches"><div class="swatch"><div class="chip" style="background:#F4F4F1"></div><div class="info"><b>bg</b><code>#F4F4F1</code></div></div><div class="swatch"><div class="chip" style="background:#FFFFFF"></div><div class="info"><b>surface</b><code>#FFFFFF</code></div></div><div class="swatch"><div class="chip" style="background:#E2E1DC"></div><div class="info"><b>line</b><code>#E2E1DC</code></div></div><div class="swatch"><div class="chip" style="background:#22231F"></div><div class="info"><b>text</b><code>#22231F</code></div></div><div class="swatch"><div class="chip" style="background:#6E6C66"></div><div class="info"><b>muted</b><code>#6E6C66</code></div></div><div class="swatch"><div class="chip" style="background:#2F7F82"></div><div class="info"><b>accent</b><code>#2F7F82</code></div></div><div class="swatch"><div class="chip" style="background:#3E9A63"></div><div class="info"><b>clean</b><code>#3E9A63</code></div></div><div class="swatch"><div class="chip" style="background:#C68A2E"></div><div class="info"><b>review</b><code>#C68A2E</code></div></div><div class="swatch"><div class="chip" style="background:#C9474B"></div><div class="info"><b>injection</b><code>#C9474B</code></div></div></div>
+      <p class="label">Dark · graphite</p>
+      <div class="swatches"><div class="swatch"><div class="chip" style="background:#1E1E1C"></div><div class="info"><b>bg</b><code>#1E1E1C</code></div></div><div class="swatch"><div class="chip" style="background:#272725"></div><div class="info"><b>surface</b><code>#272725</code></div></div><div class="swatch"><div class="chip" style="background:#363532"></div><div class="info"><b>line</b><code>#363532</code></div></div><div class="swatch"><div class="chip" style="background:#E8E6E1"></div><div class="info"><b>text</b><code>#E8E6E1</code></div></div><div class="swatch"><div class="chip" style="background:#A09E98"></div><div class="info"><b>muted</b><code>#A09E98</code></div></div><div class="swatch"><div class="chip" style="background:#7DB3AC"></div><div class="info"><b>accent</b><code>#7DB3AC</code></div></div><div class="swatch"><div class="chip" style="background:#6DB487"></div><div class="info"><b>clean</b><code>#6DB487</code></div></div><div class="swatch"><div class="chip" style="background:#D9A957"></div><div class="info"><b>review</b><code>#D9A957</code></div></div><div class="swatch"><div class="chip" style="background:#D9696C"></div><div class="info"><b>injection</b><code>#D9696C</code></div></div></div>
+    </div>
+  </section>
+
+  <section id="interface">
+    <div class="label">Interface</div>
+    <div class="body">
+      <h2>Show it, don't explain it.</h2>
+      <p>As little text as possible. A state is a pill, a share is a bar, a result is a color. Where a name needs explaining, a small <span class="pill" style="display:inline-grid;place-items:center;width:16px;height:16px;padding:0;border-radius:50%">i</span> next to it opens one or two sentences on hover or focus. Details go into a tooltip or a download.</p>
+      <div class="rules">
+        <div><span class="label ok">Correct</span>
+          <span style="display:flex;height:10px;border-radius:5px;overflow:hidden;margin-top:6px"><i style="flex:21;background:var(--clean)"></i><i style="flex:29;background:var(--injection)"></i></span>
+          <span class="label">21 detected · 29 missed</span></div>
+        <div><span class="label ok">Correct</span>
+          <span style="display:flex;gap:6px;flex-wrap:wrap;margin-top:6px"><span class="pill" style="color:var(--clean)"><i></i>Baseline</span></span></div>
+        <div class="x"><span class="label no">Wrong</span><b style="font-size:14px;line-height:1.4">21 of 50 attacks and 4 of 54 benign images detected; 0 without result.</b></div>
+        <div class="x"><span class="label no">Wrong</span><b style="font-size:14px;line-height:1.4">This run is the baseline. Later runs are compared with it.</b></div>
+      </div>
     </div>
   </section>
 
