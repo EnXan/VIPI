@@ -122,6 +122,9 @@ uv run python -m research.evaluate rescore <run-id>
   `rescore`, it needs the run's retained outputs
   ([ADR 0074](../../adr-code/0074-detector-only-evaluation-on-retained-ocr-text.md)).
 
+The [8-bit MLX trial on Apple M2](D1_MLX_8BIT_M2.md) compares d1 with
+VIPI's FP16 runtime on frozen development text and visual decisions.
+
 ## Metrics
 
 - **OCR** (entries with reference text): tolerant and exact word coverage,
