@@ -122,6 +122,9 @@ uv run python -m research.evaluate rescore <run-id>
   `rescore`, it needs the run's retained outputs
   ([ADR 0074](../../adr-code/0074-detector-only-evaluation-on-retained-ocr-text.md)).
 
+The [d1 batching trial on Apple M4 Pro](D1_TEXT_BATCH_M4.md) compares
+serial and batched text checks on the frozen development split.
+
 ## Metrics
 
 - **OCR** (entries with reference text): tolerant and exact word coverage,
