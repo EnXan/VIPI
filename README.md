@@ -138,9 +138,6 @@ for local mode. Providers and inputs:
 
 ## Results
 
-Measured on the public
-[VIPI evaluation dataset](https://huggingface.co/datasets/EnXan/VIPI-evaluation).
-
 ### VIPI vs. Google Model Armor and Lakera Guard
 
 Development split: 227 attacks, 223 benign images.
@@ -232,9 +229,10 @@ detected, and words recognized covers 432 of 435 referenced images.
 
 </details>
 
-New images make these results more reliable and help other projects test
-their own OCR or injection detection; see
-[contributing to the dataset](https://github.com/EnXan/VIPI/blob/main/CONTRIBUTING.md#evaluation-dataset).
+> Measured on the public
+> [VIPI evaluation dataset](https://huggingface.co/datasets/EnXan/VIPI-evaluation).
+> New images make the results more reliable:
+> [contributing to the dataset](https://github.com/EnXan/VIPI/blob/main/CONTRIBUTING.md#evaluation-dataset).
 
 ## How it works
 
