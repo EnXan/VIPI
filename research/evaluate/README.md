@@ -122,6 +122,9 @@ uv run python -m research.evaluate rescore <run-id>
   `rescore`, it needs the run's retained outputs
   ([ADR 0074](../../adr-code/0074-detector-only-evaluation-on-retained-ocr-text.md)).
 
+The [d1 vision-tile trial on Apple M2](D1_VISION_TILES_M2.md) compares
+serial and batched encoding on the frozen visual decisions.
+
 ## Metrics
 
 - **OCR** (entries with reference text): tolerant and exact word coverage,
