@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 60 1040 400" role="img" aria-labelledby="title desc">
   <title id="title">How VIPI recovers text that OCR missed</title>
-  <desc id="desc">VIPI first reads the original image with OCR and checks the result for quality signals such as empty text, low confidence, small text, unusual symbols, low contrast or rare words. Without a signal, the visual review and the 2x upscale are skipped. With a signal, a visual decision model answers whether text is missing, whether the image detail is enough and which fix is supported; a rotation or contrast fix is kept only if it improves the reading. A signaled original of up to 8 megapixels is then compared with a 2x bicubic reading, kept only if the model prefers it and no confident word is lost. A 1.5x Lanczos probe can insert missing letters when confident words exist. Local Speed skips this probe on a clear OCR route. Images with a side over 2000 pixels or text under 12 pixels are read again in 1024-pixel tiles, kept only if every earlier word is retained. The final OCR text goes to the injection check.</desc>
+  <desc id="desc">VIPI first reads the original image with OCR and checks the result for quality signals such as empty text, low confidence, small text, unusual symbols, low contrast or rare words. Without a signal, the visual review and the 2× upscale are skipped. With a signal, a visual decision model answers whether text is missing, whether the image detail is enough and which fix is supported. A rotation or contrast fix is kept only if it improves the reading. A 2× bicubic reading of a signaled original up to 8 megapixels must retain confident words before visual comparison. It is kept only if the model prefers it. A 1.5× Lanczos probe can insert missing letters when confident words exist. Local Speed skips this probe on a clear OCR route. Images with a side over 2000 pixels or text under 12 pixels are read again in 1024-pixel tiles, kept only if every earlier word is retained. The final OCR text goes to the injection check.</desc>
   <defs>
     <style>
       .bg { fill: #FFFFFF; stroke: rgba(11,12,16,.12); }
@@ -93,8 +93,8 @@
   <text class="step" x="868" y="326">05 · UPSCALE</text>
   <text class="title" x="868" y="354">2× bicubic</text>
   <text class="mono" x="868" y="380">UP TO 8 MP</text>
-  <text class="mono" x="868" y="396">MODEL PREFERS IT</text>
-  <text class="mono" x="868" y="412">NO WORD LOST</text>
+  <text class="mono" x="868" y="396">RETAIN WORDS FIRST</text>
+  <text class="mono" x="868" y="412">REVIEW FOR IMPROVEMENT</text>
 
   <path class="wire" d="M852 365H829"/>
   <path class="head" d="M821 365l9-5v10z"/>

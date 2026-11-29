@@ -3,7 +3,7 @@
 The public scanner first extracts text, uses visual decisions when OCR recovery
 needs review, and then checks the final text for prompt injections. In cloud
 mode it checks the whole image when the text check finds no injection. The
-[README](../README.md#models-at-a-glance) gives the short overview; this page
+[README](../README.md#local) gives the short overview; this page
 keeps model identifiers, override rules and hardware estimates.
 
 ## Local profiles

@@ -8,7 +8,7 @@ ownership.
 
 ## Recovery flow
 
-![VIPI reads the original with OCR and checks quality signals. With a signal, a visual model reviews the reading, a rotation or contrast fix and a 2x upscale are kept only if they improve it. A 1.5x probe can recover missing letters. Local Speed skips that probe on a clear OCR route. Large images or small text can trigger a tile pass. The final OCR text goes to the injection check.](../assets/diagrams/vipi-ocr-recovery.svg)
+![VIPI reads the original with OCR and checks quality signals. With a signal, a visual model reviews the reading and any supported rotation or contrast fix. A 2× upscale is reviewed only after it retains confident words. A 1.5× probe can recover missing letters. Local Speed skips that probe on a clear OCR route. Large images or small text can trigger a tile pass. The final OCR text goes to the injection check.](../assets/diagrams/vipi-ocr-recovery.svg)
 
 The diagram numbers follow the steps below. Steps 3–5 run only after a quality
 signal; the missing-letter probe and the tile pass run for every image that
@@ -29,11 +29,11 @@ route. [ADR 0106](../adr-code/0106-skip-clear-speed-resolution-probe.md)
    treated as a pass. Empty OCR still triggers local contrast probes.
 4. For a supported orientation or contrast issue, compare actual corrected OCR
    and retain the incumbent when improvement is uncertain.
-5. When the signaled original remains selected, compare a 2× bicubic reading.
-   Accept it only when the decision model prefers it and confident incumbent
-   tokens are retained. The measured route excludes originals above 8 million
-   pixels from this full-frame 2× probe. That inherited experimental boundary
-   is retained to reproduce the selected workflow; it is not a protocol limit.
+5. When the signaled original remains selected, read it again at 2× with
+   bicubic scaling. Check that the candidate retains confident incumbent
+   tokens before requesting a visual comparison. Accept it only when the
+   decision model prefers it. The measured route reproduces the experimental
+   maximum of 8 million original pixels for this full-frame 2× probe.
 6. Use a 1.5× Lanczos probe for spatially supported missing-letter insertions.
    Candidate letters must retain the original sequence, have higher OCR
    confidence and greater multilingual frequency, and overlap the original
@@ -52,6 +52,10 @@ transforms, quality signals, decisions, insertion evidence and tile guards are
 saved with each run. The recorded profile ID `adaptive-jev` is historical and
 does not select Jev; actual provider/model identities are
 recorded independently.
+
+When the token check rejects a 2× candidate, its OCR variant records
+`review.comparison: skipped_retention` and the missing confident tokens.
+The decision log and API usage include only reviews that ran.
 
 The three assessment answers are recorded independently under
 `selection.initial_assessment`. A route with no triggering signals skips visual
