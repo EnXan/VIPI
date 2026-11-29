@@ -5,7 +5,8 @@
     .bg { fill: #FFFFFF; stroke: rgba(11,12,16,.12); }
     .grid { stroke: rgba(11,12,16,.10); }
     .base { stroke: rgba(11,12,16,.35); }
-    .bar { fill: #0B0C10; }
+    .bar, .provider-mark, .vipi-mark-bg { fill: #0B0C10; }
+    .vipi-mark-glyph { fill: #F2F3F5; }
     .head { fill: #0B0C10; font: 500 15px "Geist", "Helvetica Neue", Arial, sans-serif; }
     .label { fill: #0B0C10; font: 400 14px "Geist", "Helvetica Neue", Arial, sans-serif; }
     .number { fill: #5C616C; font: 500 11px "Geist Mono", ui-monospace, Menlo, Consolas, monospace; }
@@ -14,11 +15,29 @@
       .bg { fill: #121318; stroke: rgba(242,243,245,.12); }
       .grid { stroke: rgba(242,243,245,.10); }
       .base { stroke: rgba(242,243,245,.35); }
-      .bar { fill: #F2F3F5; }
+      .bar, .provider-mark, .vipi-mark-bg { fill: #F2F3F5; }
+      .vipi-mark-glyph { fill: #0B0C10; }
       .head, .label { fill: #F2F3F5; }
       .number, .group { fill: #A3A8B2; }
     }
   </style>
+  <defs>
+    <!-- VIPI favicon glyph from assets/icon/favicon.svg. -->
+    <g id="vipi-mark">
+      <rect class="vipi-mark-bg" width="32" height="32" rx="7"/>
+      <path class="vipi-mark-glyph" d="M5.6,14.7 L5.6,19.9 L8.2,19.9 L8.2,22.5 L10.8,22.5 L10.8,25.1 L13.4,25.1 L13.4,22.5 L16,22.5 L16,19.9 L18.6,19.9 L18.6,14.7 L21.2,14.7 L21.2,6.9 L16,6.9 L16,14.7 L13.4,14.7 L13.4,19.9 L10.8,19.9 L10.8,14.7 L8.2,14.7 L8.2,6.9 L3,6.9 L3,14.7 Z M23.8,6.9 L23.8,25.1 L29,25.1 L29,6.9 Z"/>
+    </g>
+    <!-- Google mark from assets/providers/google.svg. -->
+    <path id="google-mark" class="provider-mark" d="M12.48 10.92v3.28h7.84c-.24 1.84-.853 3.187-1.787 4.133-1.147 1.147-2.933 2.4-6.053 2.4-4.827 0-8.6-3.893-8.6-8.72s3.773-8.72 8.6-8.72c2.6 0 4.507 1.027 5.907 2.347l2.307-2.307C18.747 1.44 16.133 0 12.48 0 5.867 0 .307 5.387.307 12s5.56 12 12.173 12c3.573 0 6.267-1.173 8.373-3.36 2.16-2.16 2.84-5.213 2.84-7.667 0-.76-.053-1.467-.173-2.053H12.48z"/>
+    <!-- Lakera symbol from https://www.lakera.ai/. -->
+    <g id="lakera-mark" class="provider-mark">
+      <path d="M18.6004 0.216797H11.7021V3.63859H16.1293V8.08965H19.5793V1.19567C19.5793 0.654984 19.1411 0.216797 18.6004 0.216797Z"/>
+      <path d="M16.1303 16.37H11.7031V19.7961H18.6014C19.1421 19.7961 19.5803 19.3579 19.5803 18.8172V11.9189H16.1303V16.3692V16.37Z"/>
+      <path d="M3.44998 11.9199H0V18.8182C0 19.3589 0.438188 19.797 0.978875 19.797H7.87285V16.371H3.44998V11.9208V11.9199Z"/>
+      <path d="M9.84494 7.33865L7.17773 10.0059L9.84494 12.6731L12.5121 10.0059L9.84494 7.33865Z"/>
+      <path d="M3.44998 3.63859H7.87285V0.216797H0.978875C0.438188 0.216797 0 0.654984 0 1.19567V8.08965H3.44998V3.63859Z"/>
+    </g>
+  </defs>
   <rect class="bg" x="0.5" y="0.5" width="899" height="243" rx="4"/>
 
   <text class="head" x="315" y="30">Detection rate</text>
@@ -33,23 +52,27 @@
   <path class="grid" d="M435 64v162 M555 64v162 M740 64v162 M830 64v162"/>
 
   <text class="group" x="24" y="83">ORIGINAL IMAGES</text>
-  <text class="label" x="24" y="109">VIPI · Cloud Vision + GPT-6 Luna</text>
+  <use href="#vipi-mark" transform="translate(24 95) scale(.625)"/>
+  <text class="label" x="55" y="109">VIPI · Cloud Vision + GPT-6 Luna</text>
   <rect class="bar" x="315" y="99" width="188.2" height="12" rx="3"/>
   <text class="number" x="511" y="109">78.4%</text>
   <rect class="bar" x="650" y="99" width="64.6" height="12" rx="3"/>
   <text class="number" x="723" y="109">3.6%</text>
-  <text class="label" x="24" y="135">Google Model Armor v4</text>
+  <use href="#google-mark" transform="translate(25 122) scale(.75)"/>
+  <text class="label" x="55" y="135">Google Model Armor v4</text>
   <rect class="bar" x="315" y="125" width="51.8" height="12" rx="3"/>
   <text class="number" x="375" y="135">21.6%</text>
   <text class="number" x="658" y="135">0.0%</text>
 
   <text class="group" x="24" y="168">IDENTICAL OCR TEXT</text>
-  <text class="label" x="24" y="194">VIPI · TypeSafe Jev 1.14</text>
+  <use href="#vipi-mark" transform="translate(24 180) scale(.625)"/>
+  <text class="label" x="55" y="194">VIPI · TypeSafe Jev 1.14</text>
   <rect class="bar" x="315" y="184" width="177.6" height="12" rx="3"/>
   <text class="number" x="501" y="194">74.0%</text>
   <rect class="bar" x="650" y="184" width="16.1" height="12" rx="3"/>
   <text class="number" x="674" y="194">0.9%</text>
-  <text class="label" x="24" y="220">Check Point Lakera Guard · L4</text>
+  <use href="#lakera-mark" transform="translate(25 207) scale(.9)"/>
+  <text class="label" x="55" y="220">Check Point Lakera Guard · L4</text>
   <rect class="bar" x="315" y="210" width="121.6" height="12" rx="3"/>
   <text class="number" x="445" y="220">50.7%</text>
   <rect class="bar" x="650" y="210" width="145.3" height="12" rx="3"/>
