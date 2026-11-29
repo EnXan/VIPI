@@ -2,6 +2,8 @@
 
 Status: Accepted, 2026-11-21. Amends the MPS runtime of
 [ADR 0044](0044-product-research-recovery.md).
+Per-shape MPS graph state on the CPU side is handled in
+[ADR 0104](0104-pytorch-2-15-for-mps-graph-cache.md).
 
 ## Context and sources
 
