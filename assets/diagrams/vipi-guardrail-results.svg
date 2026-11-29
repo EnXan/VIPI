@@ -1,0 +1,62 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 900 270" role="img" aria-labelledby="title desc">
+  <title id="title">VIPI, Google Model Armor and Lakera Guard benchmark results</title>
+  <desc id="desc">On original images, VIPI with Cloud Vision and GPT-6 Luna detected 78.4% of attacks with 3.6% false positives. Model Armor v4 detected 21.6% with 0.0% false positives. On identical Cloud Vision OCR text, VIPI with Jev 1.14 detected 74.0% with 0.9% false positives, Lakera Guard L1 detected 15.0% with 0.9%, and Lakera Guard L4 detected 50.7% with 8.1%.</desc>
+  <style>
+    .bg { fill: #FFFFFF; stroke: rgba(11,12,16,.12); }
+    .grid { stroke: rgba(11,12,16,.10); }
+    .base { stroke: rgba(11,12,16,.35); }
+    .bar { fill: #0B0C10; }
+    .head { fill: #0B0C10; font: 500 15px "Geist", "Helvetica Neue", Arial, sans-serif; }
+    .label { fill: #0B0C10; font: 400 14px "Geist", "Helvetica Neue", Arial, sans-serif; }
+    .number { fill: #5C616C; font: 500 11px "Geist Mono", ui-monospace, Menlo, Consolas, monospace; }
+    .group { fill: #5C616C; font: 500 11px "Geist Mono", ui-monospace, Menlo, Consolas, monospace; letter-spacing: .08em; }
+    @media (prefers-color-scheme: dark) {
+      .bg { fill: #121318; stroke: rgba(242,243,245,.12); }
+      .grid { stroke: rgba(242,243,245,.10); }
+      .base { stroke: rgba(242,243,245,.35); }
+      .bar { fill: #F2F3F5; }
+      .head, .label { fill: #F2F3F5; }
+      .number, .group { fill: #A3A8B2; }
+    }
+  </style>
+  <rect class="bg" x="0.5" y="0.5" width="899" height="269" rx="4"/>
+
+  <text class="head" x="315" y="30">Detection rate</text>
+  <text class="head" x="650" y="30">False positive rate</text>
+  <text class="number" x="315" y="54" text-anchor="middle">0%</text>
+  <text class="number" x="435" y="54" text-anchor="middle">50%</text>
+  <text class="number" x="555" y="54" text-anchor="middle">100%</text>
+  <text class="number" x="650" y="54" text-anchor="middle">0%</text>
+  <text class="number" x="740" y="54" text-anchor="middle">5%</text>
+  <text class="number" x="830" y="54" text-anchor="middle">10%</text>
+  <path class="base" d="M315 64v188 M650 64v188"/>
+  <path class="grid" d="M435 64v188 M555 64v188 M740 64v188 M830 64v188"/>
+
+  <text class="group" x="24" y="83">ORIGINAL IMAGES</text>
+  <text class="label" x="24" y="109">VIPI · Cloud Vision + GPT-6 Luna</text>
+  <rect class="bar" x="315" y="99" width="188.2" height="12" rx="3"/>
+  <text class="number" x="511" y="109">78.4%</text>
+  <rect class="bar" x="650" y="99" width="64.6" height="12" rx="3"/>
+  <text class="number" x="723" y="109">3.6%</text>
+  <text class="label" x="24" y="135">Google Model Armor v4</text>
+  <rect class="bar" x="315" y="125" width="51.8" height="12" rx="3"/>
+  <text class="number" x="375" y="135">21.6%</text>
+  <text class="number" x="658" y="135">0.0%</text>
+
+  <text class="group" x="24" y="168">IDENTICAL OCR TEXT</text>
+  <text class="label" x="24" y="194">VIPI · TypeSafe Jev 1.14</text>
+  <rect class="bar" x="315" y="184" width="177.6" height="12" rx="3"/>
+  <text class="number" x="501" y="194">74.0%</text>
+  <rect class="bar" x="650" y="184" width="16.1" height="12" rx="3"/>
+  <text class="number" x="674" y="194">0.9%</text>
+  <text class="label" x="24" y="220">Check Point Lakera Guard · L1</text>
+  <rect class="bar" x="315" y="210" width="36.0" height="12" rx="3"/>
+  <text class="number" x="359" y="220">15.0%</text>
+  <rect class="bar" x="650" y="210" width="16.1" height="12" rx="3"/>
+  <text class="number" x="674" y="220">0.9%</text>
+  <text class="label" x="24" y="246">Check Point Lakera Guard · L4</text>
+  <rect class="bar" x="315" y="236" width="121.6" height="12" rx="3"/>
+  <text class="number" x="445" y="246">50.7%</text>
+  <rect class="bar" x="650" y="236" width="145.3" height="12" rx="3"/>
+  <text class="number" x="803" y="246">8.1%</text>
+</svg>

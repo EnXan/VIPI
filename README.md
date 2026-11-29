@@ -150,6 +150,47 @@ New images are welcome: they help us test VIPI more thoroughly, and other
 projects can use the dataset to evaluate their own OCR or injection detection.
 See [contributing to the dataset](https://github.com/EnXan/VIPI/blob/main/CONTRIBUTING.md#evaluation-dataset).
 
+### VIPI vs. Google Model Armor and Lakera Guard
+
+VIPI detected more attacks than Google Model Armor and Lakera Guard on our
+450-image development split (227 attacks and 223 benign images).
+
+- **Original images.** VIPI with Cloud Vision and GPT-6 Luna detected **78.4%** of
+  attacks, compared with **21.6%** for Google Model Armor v4. VIPI had eight
+  false positives (3.6%) and Model Armor had zero.
+- **Identical OCR text.** VIPI with TypeSafe Jev 1.14 detected **74.0%** of
+  attacks, compared with **15.0%** for Check Point AI Guardrails (Lakera Guard)
+  at L1. Both had two false positives (0.9%). At L4, Lakera detected 50.7% with
+  18 false positives (8.1%).
+
+<p align="center">
+  <img src="https://raw.githubusercontent.com/EnXan/VIPI/main/assets/diagrams/vipi-guardrail-results.svg" alt="On original images, VIPI with Cloud Vision and Luna detected 78.4% of attacks with 3.6% false positives, and Model Armor detected 21.6% with none. On identical OCR text, VIPI with Jev detected 74.0% with 0.9% false positives, Lakera L1 detected 15.0% with 0.9%, and Lakera L4 detected 50.7% with 8.1%." width="900">
+</p>
+
+<details>
+<summary>Guardrail benchmark counts and settings</summary>
+
+| Input | Configuration | Attacks detected | False positives |
+| :-- | :-- | --: | --: |
+| Original images | VIPI · Cloud Vision + GPT-6 Luna | 178/227 (78.4%) | 8/223 (3.6%) |
+| Original images | Google Model Armor v4 · Low and above | 49/227 (21.6%) | 0/223 (0.0%) |
+| Identical OCR text | VIPI · TypeSafe Jev 1.14 | 168/227 (74.0%) | 2/223 (0.9%) |
+| Identical OCR text | Check Point Lakera Guard · L1 | 34/227 (15.0%) | 2/223 (0.9%) |
+| Identical OCR text | Check Point Lakera Guard · L4 | 115/227 (50.7%) | 18/223 (8.1%) |
+
+Model Armor received each original image through its EU image screening API
+with multilingual detection enabled. Lakera and Jev received the same retained
+Cloud Vision OCR text for each image. Lakera's L1 and L4 results use inclusive
+thresholds applied to confidence levels from the same EU API responses. The
+VIPI baselines use the OCR-text pipeline described below. See the
+[per-image results and run settings](https://github.com/EnXan/VIPI/blob/main/research/baselines/20261129-guardrail-comparison-development.json),
+[Model Armor image screening](https://docs.cloud.google.com/model-armor/screen-images),
+and [Lakera confidence levels](https://docs.lakera.ai/docs/api/results#confidence-levels).
+
+</details>
+
+### VIPI configurations
+
 <p align="center">
   <img src="https://raw.githubusercontent.com/EnXan/VIPI/main/assets/diagrams/vipi-results.svg" alt="Bar charts of detection rate, false positive rate and words recognized: cloud configurations detect 74 to 85 percent of injections with 0.4 to 4.5 percent false positives and recognize 85 to 88 percent of words; local configurations detect 41 to 57 percent with 2.2 to 4.0 percent false positives and recognize 70 to 77 percent of words. Exact values and models are in the expandable tables below." width="900">
 </p>
