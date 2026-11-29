@@ -18,6 +18,10 @@ RapidOCR runs the local PP-OCRv6 models through ONNX Runtime. All local profiles
 also prepare `ch_PP-LCNet_x0_25_textline_ori_cls_mobile`, the native text-line
 orientation classifier. All local scans use RapidOCR's native pipeline.
 
+On native Apple Silicon with macOS 15 or later, d1 setup prepares
+`LiquidAI/d1-3B-MLX-8bit` for both visual OCR review and injection detection.
+Rerun setup for your profile to migrate an existing PyTorch d1 installation.
+
 ## Cloud components
 
 | Cloud component | Model/service | Purpose |
@@ -58,16 +62,16 @@ choices, not a measured quality ranking across profiles.
 ## Hardware
 
 **Most figures below are planning estimates, not tested minimum requirements.**
-The Apple Silicon figures for `speed` and `quality` were measured. The estimates do not
+The table links to measured Apple Silicon configurations. The estimates do not
 guarantee compatibility, completion or performance. They assume one image at a
-time, unquantized decision models and each profile's default shared
+time, unquantized PyTorch decision models and each profile's default shared
 review/detector model.
 
 | Mode/profile | CPU-only (estimate) | Accelerated alternative | Free disk before setup (estimate) |
 | --- | --- | --- | --- |
 | `cloud` | Modern 64-bit CPU, about 4 cores and 8 GB RAM; assumption, no model runs locally | No GPU required; internet access needed | About 1 GB |
 | Local `speed` / `fast` | Modern 64-bit CPU, about 4 cores and 24 GB RAM | **Measured:** Apple M2 with 16 GB unified memory ([benchmark](ocr-benchmark.md#measured-run-12-november-2026)). Estimate: CUDA GPU with 16 GB VRAM and 16 GB host RAM | About 12 GB |
-| Local `balanced` | Modern 64-bit CPU, about 4 cores and 24 GB RAM | Estimate: Apple Silicon with 16 GB unified memory, as `speed` loads the same d1 model; or CUDA GPU with 16 GB VRAM and 16 GB host RAM | About 12 GB |
+| Local `balanced` | Modern 64-bit CPU, about 4 cores and 24 GB RAM | **Measured:** Apple M2 with 16 GB unified memory and 8-bit MLX ([scan benchmark](https://github.com/EnXan/VIPI/pull/163)). Estimate: CUDA GPU with 16 GB VRAM and 16 GB host RAM | About 12 GB |
 | Local `quality` | Modern 64-bit CPU, about 8 cores and 48 GB RAM | **Measured:** Apple M4 Pro with 48 GB unified memory (450 images, development split). Estimate: CUDA GPU with 24 GB VRAM and 32 GB host RAM | About 25 GB |
 
 The model cards state no memory requirements. The estimates derive from the
@@ -79,7 +83,7 @@ upstream model sizes at the pinned revisions and VIPI's loading precision:
 | [Clef-Flash](https://huggingface.co/Cloudflare/clef-flash/tree/fb4417d31c1d0f9e7e77f1141b40aaede7491e00) | ~9.5B parameters, BF16, 19 GB files | ~38 GB | ~19 GB |
 | [Wolf Defender small](https://huggingface.co/patronus-studio/wolf-defender-prompt-injection-small/tree/2484cc9a13550aa4f2c29b577ff3ef331dc6ba07) | 141M parameters, FP32, 563 MB file | ~0.6 GB | not used |
 
-VIPI loads decision models in FP32 on CPU, BF16 on CUDA and FP16 on Apple MPS
+VIPI loads PyTorch decision models in FP32 on CPU, BF16 on CUDA and FP16 on Apple MPS
 ([`local_decisions.py`](../src/vipi/local_decisions.py)). Local weights load with one
 thread (`HF_DEACTIVATE_ASYNC_LOAD=1`, unless already set), because threaded loading can
 deadlock ([ADR 0086](../adr-code/0086-sequential-weight-loading.md)). Weights exclude OCR,
@@ -88,6 +92,12 @@ run used MPS/FP16 with fresh processes every four images; it does not certify a
 minimum; neither does the measured `quality` run on an M4 Pro (MPS/FP16, median
 about 15 s per image). CPU-only inference, especially Clef-Flash, can be very slow. `speed` reduces OCR work but still loads the
 same d1 model as `balanced`.
+
+The official MLX d1 export contains about 3.7 GB of model files. In the
+paired Speed and Balanced trials on a 16 GiB Apple M2, the largest sampled
+process footprint including the worker was 4.87 GiB with MLX and 8.59 GiB
+with PyTorch FP16. These measurements cover warm scans on development data.
+[Paired scan benchmark](https://github.com/EnXan/VIPI/pull/163)
 
 Larger images, longer OCR text or overrides loading a second decision model can
 need more memory. Disk estimates add the selected decision model files (d1

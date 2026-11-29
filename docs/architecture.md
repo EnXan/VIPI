@@ -152,6 +152,9 @@ evaluation code ([ADR 0053](../adr-code/0053-one-evaluation-dataset.md)).
 `ocr` and `ocr-cuda` select alternative ONNX OCR runtimes and shared image,
 layout and quality-signal dependencies. `detector-local` supplies PyTorch,
 Transformers, the local decision models and Wolf Defender's runtime dependencies.
+On native Apple Silicon, `vipi setup` uses uv to prepare the pinned MLX d1
+dependencies in a separate cache environment. OCR review and text detection
+share one offline MLX worker per scanner process.
 `research` supplies Flask for the local workbench; `test` supplies pytest and
 Ruff. Cloud installation with `ocr` requires neither PyTorch nor TensorFlow.
 

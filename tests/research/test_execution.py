@@ -43,6 +43,19 @@ def test_local_models_record_the_selected_torch_device():
     )
 
 
+def test_mlx_d1_records_metal_without_loading_torch(monkeypatch):
+    model = "LiquidAI/d1-3B-MLX-8bit"
+    monkeypatch.setattr(execution, "d1_mlx_identity", lambda _: {"model": model})
+    value, calls = record("local-balanced", None)
+    assert calls == []
+    assert (
+        value["decision"]
+        == value["detector"]
+        == {"model": model, "device": "metal", "dtype": "int8"}
+    )
+    assert value["host"]["gpu"] == {"name": "Apple GPU (MLX Metal)"}
+
+
 def test_wolf_defender_runs_on_cpu_and_cuda_records_gpu_memory():
     cuda = {
         "device": "cuda",

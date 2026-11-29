@@ -60,8 +60,8 @@
   <text class="step" x="548" y="80">03 · HARDWARE</text>
   <text class="title" x="548" y="108">Runs on device</text>
   <text class="mono" x="548" y="134">OCR ON CPU</text>
-  <text class="mono" x="548" y="150">CLEF-FLASH · D1 ON</text>
-  <text class="mono" x="548" y="166">CUDA · MPS · CPU</text>
+  <text class="mono" x="548" y="150">D1 · APPLE MLX 8-BIT</text>
+  <text class="mono" x="548" y="166">PYTORCH · CUDA/MPS/CPU</text>
   <path class="wire" d="M504 116H524"/>
   <path class="head" d="M532 116l-9-5v10z"/>
   <rect class="ink" x="786" y="54" width="227" height="125" rx="4"/>
