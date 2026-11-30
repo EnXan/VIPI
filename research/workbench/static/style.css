@@ -280,9 +280,9 @@ body.editor-scrubbing,body.editor-scrubbing *{cursor:ew-resize!important;user-se
 
 /* Editor: text found in the background image (editor-text.js) */
 .editor-viewport-frame{position:relative;width:100%}
-.editor-text-tools{position:absolute;right:14px;bottom:14px;z-index:5;display:flex;align-items:center;gap:6px}
-#editor-text-actions{display:inline-flex;gap:4px;padding:4px;border:1px solid var(--line);border-radius:9px;background:var(--surface)}
-.editor-pill{display:inline-flex;align-items:center;gap:8px;padding:8px 14px 8px 10px;border:1px solid color-mix(in srgb,var(--on-accent) 15%,transparent);border-radius:999px;background:var(--accent);color:var(--on-accent);font:500 13px var(--vipi-font-sans);box-shadow:0 8px 24px color-mix(in srgb,var(--shadow) 40%,transparent);cursor:pointer;animation:pill-in .25s cubic-bezier(.16,1,.3,1)}
+#editor-text-actions{position:absolute;z-index:6;display:inline-flex;width:max-content;gap:3px;padding:4px;border:1px solid var(--line-strong);border-radius:9px;background:var(--surface);box-shadow:0 6px 18px color-mix(in srgb,var(--shadow) 35%,transparent)}
+#editor-text-actions .small{display:inline-flex;align-items:center;gap:6px;padding:6px 8px}
+.editor-pill{position:absolute;right:14px;bottom:14px;z-index:5;display:inline-flex;align-items:center;gap:8px;padding:8px 14px 8px 10px;border:1px solid color-mix(in srgb,var(--on-accent) 15%,transparent);border-radius:999px;background:var(--accent);color:var(--on-accent);font:500 13px var(--vipi-font-sans);box-shadow:0 8px 24px color-mix(in srgb,var(--shadow) 40%,transparent);cursor:pointer;animation:pill-in .25s cubic-bezier(.16,1,.3,1)}
 .editor-pill:hover{background:var(--accent-hover)}.editor-pill[aria-pressed=true]{background:var(--field);color:var(--text);border-color:var(--line-strong)}
 .editor-pill-icon{display:grid;place-items:center;width:20px;height:20px;border-radius:50%;background:var(--field);color:var(--text);font:12px var(--vipi-font-mono)}.editor-pill[aria-pressed=true] .editor-pill-icon{background:var(--accent);color:var(--on-accent)}
 @keyframes pill-in{from{opacity:0;transform:translateY(8px)}}

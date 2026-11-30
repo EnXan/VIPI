@@ -4,15 +4,18 @@
   const {element} = window.vipiEditorUi;
   const PAD = 3;       // px around a line, so anti-aliased glyph edges are removed too
   const HIT_SLOP = 4;  // screen px a pointer may be outside a line and still pick it
+  const ACTION_GAP = 8;  // screen px between the action buttons and the selection point
 
   /** @param {object} ctx editor state and helpers from editor.js */
   window.vipiEditorText = ({state, canvas, node, draw, canvasPoint, scale, status, heal, onStart}) => {
     let found = {key: null, status: 'idle', lines: []};  // status: idle | loading | ready | unavailable | failed
     let active = false, hovered = null, drag = null;
-    let selected = new Set(), copying = false;
+    let selected = new Set(), anchor = null, copying = false;
     let hinted = false;
     const pill = node('editor-select-text');
     const actions = node('editor-text-actions');
+    const frame = actions.parentElement;
+    const viewport = node('editor-viewport');
     const copy = node('editor-copy-text');
     const remove = node('editor-delete-text');
 
@@ -89,9 +92,30 @@
     }
 
     function renderActions() {
-      actions.hidden = !active;
+      if (!active || !selected.size || !anchor) {
+        actions.hidden = true;
+        return;
+      }
+
+      const image = canvas.getBoundingClientRect();
+      const x = image.left + anchor.x * image.width / canvas.width;
+      const y = image.top + anchor.y * image.height / canvas.height;
+      const bounds = viewport.getBoundingClientRect();
+      const left = Math.max(bounds.left, 0), right = Math.min(bounds.right, window.innerWidth);
+      const top = Math.max(bounds.top, 0), bottom = Math.min(bounds.bottom, window.innerHeight);
+      actions.hidden = x < left || x > right || y < top || y > bottom;
+      if (actions.hidden) return;
+
       actions.setAttribute('aria-busy', String(copying));
-      copy.disabled = remove.disabled = !selected.size || copying;
+      copy.disabled = remove.disabled = copying;
+      const {width, height} = actions.getBoundingClientRect();
+      const origin = frame.getBoundingClientRect();
+      const above = y - height - ACTION_GAP;
+      const placement = above >= top + ACTION_GAP ? above : y + ACTION_GAP;
+      const menuX = Math.max(left + ACTION_GAP, Math.min(x, right - width - ACTION_GAP));
+      const menuY = Math.max(top + ACTION_GAP, Math.min(placement, bottom - height - ACTION_GAP));
+      actions.style.left = `${menuX - origin.left}px`;
+      actions.style.top = `${menuY - origin.top}px`;
     }
 
     function setActive(next) {
@@ -100,6 +124,7 @@
       if (active) onStart?.();
       hovered = null;
       drag = null;
+      anchor = null;
       selected.clear();
       canvas.classList.toggle('editor-selecting', active);
       renderPill();
@@ -177,8 +202,9 @@
       if (!active || event.button !== 0 || drag) return;
       event.stopImmediatePropagation();
       event.preventDefault();
-      const line = lineAt(canvasPoint(event));
-      drag = {pointerId: event.pointerId, lines: new Set(line ? [line] : [])};
+      const point = canvasPoint(event);
+      const line = lineAt(point);
+      drag = {pointerId: event.pointerId, lines: new Set(line ? [line] : []), anchor: line ? point : null};
       selected.clear();
       canvas.setPointerCapture(event.pointerId);
       renderActions();
@@ -187,8 +213,12 @@
     canvas.addEventListener('pointermove', event => {
       if (!active) return;
       event.stopImmediatePropagation();
-      const line = lineAt(canvasPoint(event));
-      if (drag?.pointerId === event.pointerId && line) drag.lines.add(line);
+      const point = canvasPoint(event);
+      const line = lineAt(point);
+      if (drag?.pointerId === event.pointerId && line) {
+        drag.lines.add(line);
+        drag.anchor = point;
+      }
       if (line !== hovered || drag) { hovered = line; draw(); }
     }, {capture: true});
     canvas.addEventListener('pointerup', event => {
@@ -196,6 +226,7 @@
       event.stopImmediatePropagation();
       if (drag?.pointerId !== event.pointerId) return;
       selected = drag.lines;
+      anchor = drag.anchor;
       drag = null;
       renderActions();
       draw();
@@ -208,6 +239,11 @@
     });
     canvas.addEventListener('dblclick', event => { if (active) event.stopImmediatePropagation(); }, {capture: true});
     canvas.addEventListener('pointerleave', () => { if (active && hovered) { hovered = null; draw(); } });
+    viewport.addEventListener('scroll', renderActions, {passive: true});
+    window.addEventListener('scroll', renderActions, {passive: true});
+    const layout = new ResizeObserver(renderActions);
+    layout.observe(canvas);
+    layout.observe(frame);
     document.addEventListener('keydown', event => {
       if (!active || node('editor-page').hidden || event.key !== 'Escape') return;
       if (event.target.closest?.('input, textarea, select, [contenteditable]')) return;
