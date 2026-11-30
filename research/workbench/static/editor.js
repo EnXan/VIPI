@@ -622,6 +622,7 @@
   }
   function setView(change) {
     state.view = {...state.view, ...change};
+    textLines?.sync();
     renderView();
     scheduleEncode();
     renderReadback();
@@ -797,7 +798,11 @@
     if (kind || keys[event.key]) { event.preventDefault(); if (kind) addLayer(kind); else keys[event.key](); return; }
     const layer = selectedLayer();
     if (!layer) return;
-    if (event.key === 'Delete' || event.key === 'Backspace') { event.preventDefault(); remove(layer); return; }
+    if (event.key === 'Delete' || event.key === 'Backspace') {
+      event.preventDefault();
+      if (!textLines?.isActive()) remove(layer);
+      return;
+    }
     const distance = event.shiftKey ? 10 : 1;
     const offsets = {ArrowLeft: [-distance, 0], ArrowRight: [distance, 0], ArrowUp: [0, -distance], ArrowDown: [0, distance]};
     if ('x' in layer && offsets[event.key]) {

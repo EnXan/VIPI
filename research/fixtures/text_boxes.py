@@ -1,10 +1,9 @@
-"""Find text lines in a background image for the editor's text selection.
+"""Find text lines in a background image and read the selected lines on demand.
 
-Only the text detection of the smallest local OCR model (PP-OCRv6 tiny, about
-2 MB) runs, on one thread: it returns where text lines are, nothing is read.
-On a laptop CPU this takes a few hundred milliseconds per image (ADR 0093), so
-the editor can ask for it in the background as soon as an image is added. The
-engine is loaded once and shared; results are cached per image.
+The editor uses PP-OCRv6 tiny's detector when an image is added. Detection runs
+on one thread and takes a few hundred milliseconds per image on a laptop CPU
+(ADR 0093). Line positions are cached per image. Copy uses the same engine to
+orient and recognize only the selected lines.
 """
 
 import hashlib
@@ -17,7 +16,7 @@ from PIL import Image, UnidentifiedImageError
 MODEL = "ppocr-v6-tiny"
 SETUP_HINT = "Run `vipi setup --ocr-mode speed` to find text in background images."
 
-_lock = threading.Lock()  # one detection at a time keeps the load to one thread
+_lock = threading.Lock()  # keep detection and recognition on one thread
 _engine = None
 _cache = {}  # image SHA-256 -> list of line polygons
 
@@ -26,7 +25,7 @@ class Unavailable(RuntimeError):
     """The tiny OCR model or the OCR runtime is not installed."""
 
 
-def _detector():
+def _ocr():
     global _engine
     if _engine is None:
         from vipi.config import cache_directory
@@ -36,7 +35,19 @@ def _detector():
             _engine = RapidEngine(MODEL, cache_directory() / "ocr", threads=1)
         except (ValueError, FileNotFoundError, ImportError) as error:
             raise Unavailable(f"{error} {SETUP_HINT}") from None
-    return _engine.ocr.text_det
+    return _engine.ocr
+
+
+def _detector():
+    return _ocr().text_det
+
+
+def _image_pixels(image_png):
+    try:
+        with Image.open(BytesIO(image_png)) as image:
+            return np.ascontiguousarray(np.asarray(image.convert("RGB"))[:, :, ::-1])
+    except (UnidentifiedImageError, OSError):
+        raise ValueError("The image could not be decoded.") from None
 
 
 def find_lines(image_png):
@@ -44,13 +55,9 @@ def find_lines(image_png):
     key = hashlib.sha256(image_png).hexdigest()
     if key in _cache:
         return _cache[key]
-    try:
-        with Image.open(BytesIO(image_png)) as image:
-            pixels = np.asarray(image.convert("RGB"))[:, :, ::-1]  # BGR for OpenCV
-    except (UnidentifiedImageError, OSError):
-        raise ValueError("The image could not be decoded.") from None
+    pixels = _image_pixels(image_png)
     with _lock:
-        result = _detector()(np.ascontiguousarray(pixels))
+        result = _detector()(pixels)
     boxes = getattr(result, "boxes", None)
     lines = (
         []
@@ -61,3 +68,29 @@ def find_lines(image_png):
     )
     _cache[key] = lines
     return lines
+
+
+def read_lines(image_png, indices):
+    """Recognize selected polygons in the detector's reading order."""
+    if (
+        not isinstance(indices, list)
+        or not indices
+        or any(type(index) is not int or index < 0 for index in indices)
+    ):
+        raise ValueError("Select one or more text lines.")
+
+    lines = find_lines(image_png)
+    if max(indices) >= len(lines):
+        raise ValueError("A selected text line was not found in this image.")
+    boxes = np.asarray(
+        [lines[index] for index in sorted(set(indices))], dtype=np.float32
+    )
+    pixels = _image_pixels(image_png)
+    with _lock:
+        ocr = _ocr()
+        from rapidocr.ch_ppocr_rec.typings import TextRecInput
+
+        crops = ocr.crop_text_regions(pixels, boxes)
+        crops, _ = ocr.cls_and_rotate(crops)
+        result = ocr.text_rec(TextRecInput(img=crops))
+    return "\n".join(result.txts or ())
