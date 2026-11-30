@@ -298,7 +298,23 @@ def test_tiles_preserve_incumbent_words_and_use_the_original_source(tmp_path):
     assert result[3]["tile_count"] == len(result[2]) == 3
 
 
-def test_clear_quality_signals_skip_every_decision_request(tmp_path, monkeypatch):
+@pytest.mark.parametrize(
+    "mode,route,scales",
+    [
+        ("speed", "no_signal", []),
+        ("fast", "no_signal", []),
+        ("balanced", "no_signal", [1.5]),
+        ("quality", "no_signal", [1.5]),
+        (None, "no_signal", [1.5]),
+        ("speed", "inspect", [2, 1.5]),
+        ("speed", "unresolved", [2, 1.5]),
+    ],
+)
+def test_only_clear_speed_scans_skip_the_resolution_probe(
+    mode, route, scales, tmp_path, monkeypatch
+):
+    from vipi.ocr import session as ocr_session
+
     source = tmp_path / "source.png"
     Image.new("RGB", (400, 300), "white").save(source)
     text = "This ordinary label contains enough readable text for the original OCR."
@@ -321,25 +337,58 @@ def test_clear_quality_signals_skip_every_decision_request(tmp_path, monkeypatch
         model = "local-fixture"
 
         def assess(self, *args):
-            pytest.fail("Clear local evidence must not invoke a decision model")
+            assert route != "no_signal"
+            answers = {
+                "completeness": "complete",
+                "reviewability": "sufficient",
+                "repair": "none",
+            }
+            return {
+                "response": {
+                    "answers": {
+                        name: {"type": "choice", "choice": value, "confidence": 1.0}
+                        for name, value in answers.items()
+                    }
+                }
+            }
 
-        compare = assess
+        def compare(self, *args):
+            pytest.fail("The scaled fixture returns the same text")
 
     monkeypatch.setattr(
         "vipi.ocr.recovery.selection.route_extended",
-        lambda *a, **k: {"route": "no_signal", "signals": [], "unavailable": []},
+        lambda *args: {"route": route, "signals": [], "unavailable": []},
     )
-    result = recovery_pipeline.extract(
-        source,
-        "ppocr-v6-tiny",
-        engine=Engine(),
-        decider=Decider(),
-        runs_dir=tmp_path / "runs",
-    )
+    if mode is None:
+        result = recovery_pipeline.extract(
+            source,
+            "ppocr-v6-tiny",
+            engine=Engine(),
+            decider=Decider(),
+            runs_dir=tmp_path / "runs",
+        )
+    else:
+        monkeypatch.setattr(ocr_session, "validate_model", lambda *args, **kwargs: None)
+        with ocr_session.OcrSession(
+            tmp_path / "cache", mode=mode, decider=Decider()
+        ) as session:
+            monkeypatch.setattr(session.pool, "engine", Engine)
+            result = session.extract(source).to_dict()
+
     assert result["text"] == text
-    assert result["selection"]["decisions"] == []
-    assert result["cost"]["selection_api_calls"] == 0
-    assert result["cost"]["estimated_usd"] == 0
+    assert [
+        v["plan"]["scale"] for v in result["variants"] if "scale" in v["plan"]
+    ] == scales
+    assert result["selection"]["ocr_incomplete"] is (
+        None if route == "no_signal" else False
+    )
+    if route == "no_signal":
+        assert result["selection"]["decisions"] == []
+        assert (
+            result["cost"]["selection_api_calls"]
+            == result["cost"]["estimated_usd"]
+            == 0
+        )
 
 
 @pytest.mark.parametrize(

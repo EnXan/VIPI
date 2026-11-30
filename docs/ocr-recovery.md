@@ -8,11 +8,12 @@ ownership.
 
 ## Recovery flow
 
-![VIPI reads the original with OCR and checks quality signals. With a signal, a visual model reviews the reading and any supported rotation or contrast fix. A 2× upscale is reviewed only after it retains confident words. Eligible images then get a 1.5× probe for missing letters and a tile pass. The final OCR text goes to the injection check.](../assets/diagrams/vipi-ocr-recovery.svg)
+![VIPI reads the original with OCR and checks quality signals. With a signal, a visual model reviews the reading and any supported rotation or contrast fix. A 2× upscale is reviewed only after it retains confident words. A 1.5× probe can recover missing letters. Local Speed skips that probe on a clear OCR route. Large images or small text can trigger a tile pass. The final OCR text goes to the injection check.](../assets/diagrams/vipi-ocr-recovery.svg)
 
 The diagram numbers follow the steps below. Steps 3–5 run only after a quality
 signal; the missing-letter probe and the tile pass run for every image that
-meets their conditions.
+meets their conditions. Local `speed` skips the 1.5× probe on the `no_signal`
+route. [ADR 0106](../adr-code/0106-skip-clear-speed-resolution-probe.md)
 
 1. Run native OCR on the original and group boxed local OCR using the reviewed
    PDFMiner geometry rules. Preserve full-page cloud transcription as returned.
