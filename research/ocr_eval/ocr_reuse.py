@@ -52,18 +52,23 @@ def ocr_identity(scan_options, provenance):
         and (path in OCR_DETECTION_SOURCES or not path.startswith(NOT_OCR_SOURCES))
     }
     packages = IMAGE_PACKAGES + (LOCAL_MODEL_PACKAGES if local else ())
+    mlx = (
+        provenance.get("d1_mlx") if options.resolved_decision_provider == "d1" else None
+    )
     return {
         "ocr_model": options.resolved_ocr_model,
         "ocr_mode": options.ocr_mode,
         "decision_provider": options.resolved_decision_provider,
         "sources": sources,
         "packages": {name: provenance["packages"].get(name) for name in packages},
+        **({"d1_mlx": mlx} if mlx else {}),
     }
 
 
 def full_identity(scan_options, provenance):
     """What determines OCR and detection: all product sources and packages."""
     options = ScanOptions(**scan_options)
+    mlx = provenance.get("d1_mlx") if options.resolved_detector == "d1" else None
     return {
         "ocr": ocr_identity(scan_options, provenance),
         "detection": options.detection_options(),
@@ -79,6 +84,7 @@ def full_identity(scan_options, provenance):
             for name, value in provenance["packages"].items()
             if name != "vipi-scanner"
         },
+        **({"d1_mlx": mlx} if mlx else {}),
     }
 
 

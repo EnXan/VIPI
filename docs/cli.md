@@ -83,9 +83,11 @@ setting prevents fallback to the file. See [`.env.example`](../.env.example).
 
 The `ocr` extra supplies local OCR and shared image operations. Local decision
 models and Wolf Defender additionally need `detector-local`. Local PP-OCRv6 runs
-through ONNX on CPU in the public scanner; decision models select available
-CUDA, Apple MPS or CPU. Research scan configurations use the same OCR execution
-path as the public scanner.
+through ONNX on CPU. `vipi setup` prepares the 8-bit MLX d1 model with a separate
+runtime on native Apple Silicon with macOS 15 or later. Run setup again with
+your scan profile to migrate an existing d1 cache. An existing PyTorch d1
+cache works until the MLX setup completes. PyTorch decision models select CUDA,
+Apple MPS or CPU. Research scans use the same OCR and decision paths.
 Cloud recovery can submit additional transformed images and make billable OCR
 and decision requests. Reports retain actual usage and unknown costs as unknown.
 
@@ -446,7 +448,8 @@ estimate. Redirected output uses a compact brand.
 | Windows | `%LOCALAPPDATA%/vipi/` |
 
 `XDG_CACHE_HOME/vipi/` overrides these defaults. OCR files live in `ocr/`, local
-decision models in `decisions/clef-flash` and `decisions/d1`, Wolf Defender in
+decision models in `decisions/clef-flash`, `decisions/d1` (PyTorch) and
+`decisions/d1-mlx-8bit` (including its isolated runtime), Wolf Defender in
 `wolf-defender/`, and persistent input/variant/result artifacts in `runs/`.
 
 ## Platform validation status
