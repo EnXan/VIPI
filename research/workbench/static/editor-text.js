@@ -1,10 +1,5 @@
 'use strict';
-// Editor: find text in the background image and remove whole lines, like Live Text.
-// When a background image is added, the server looks for text lines once (only
-// the detection of the tiny local OCR model, a few hundred ms on one thread;
-// nothing is read). When lines were found, a pill in the bottom right corner of the canvas
-// offers "Select text": click a line or drag across several, and they go into
-// the Removed areas layer, where the brush's colour fill removes them.
+// Editor: select background text lines to copy their OCR text or remove them.
 (() => {
   const {element} = window.vipiEditorUi;
   const PAD = 3;       // px around a line, so anti-aliased glyph edges are removed too
@@ -13,9 +8,13 @@
   /** @param {object} ctx editor state and helpers from editor.js */
   window.vipiEditorText = ({state, canvas, node, draw, canvasPoint, scale, status, heal, onStart}) => {
     let found = {key: null, status: 'idle', lines: []};  // status: idle | loading | ready | unavailable | failed
-    let active = false, hovered = null, picked = null;   // picked: Set of lines while dragging
+    let active = false, hovered = null, drag = null;
+    let selected = new Set(), copying = false;
     let hinted = false;
     const pill = node('editor-select-text');
+    const actions = node('editor-text-actions');
+    const copy = node('editor-copy-text');
+    const remove = node('editor-delete-text');
 
     const keyOf = () => state.background ? JSON.stringify([state.background.id, state.doc.width, state.doc.height, state.doc.background]) : null;
     const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -49,13 +48,14 @@
       found = {key, status: 'loading', lines: []};
       renderPill();
       try {
+        const image = await heal.originalBlob();
         const form = new FormData();
-        form.append('image', await heal.originalBlob(), 'background.png');
+        form.append('image', image, 'background.png');
         const response = await fetch('/api/fixtures/text-lines', {method: 'POST', body: form});
         const data = await response.json().catch(() => ({}));
         if (found.key !== key) return;  // the background changed meanwhile
         if (!response.ok) throw new Error(data.error || `Finding text failed (${response.status}).`);
-        found = {key, status: data.available ? 'ready' : 'unavailable', lines: data.lines};
+        found = {key, status: data.available ? 'ready' : 'unavailable', lines: data.lines, image};
         if (!data.available && !hinted) { hinted = true; status(data.hint); }
       } catch (error) {
         if (found.key === key) found = {key, status: 'failed', lines: []};
@@ -67,39 +67,89 @@
     function sync() {
       const key = keyOf();
       if (key !== found.key) {
+        if (active) setActive(false);
         if (key) detect(key); else found = {key: null, status: 'idle', lines: []};
       }
-      if (active && !remaining().length) setActive(false);
+      if (active) {
+        const lines = remaining();
+        if (state.view.mode !== 'original' || !lines.length) setActive(false);
+        else selected = new Set(lines.filter(line => selected.has(line)));
+      }
       renderPill();
     }
     function renderPill() {
       const count = remaining().length;
-      pill.hidden = !(found.status === 'ready' && (count || active));
+      pill.hidden = !(state.view.mode === 'original' && found.status === 'ready' && (count || active));
       pill.setAttribute('aria-pressed', String(active));
       pill.replaceChildren(
         element('span', {class: 'editor-pill-icon', 'aria-hidden': 'true'}, active ? '✓' : '⌗'),
         active ? 'Done' : `Select text · ${count} ${count === 1 ? 'line' : 'lines'}`);
       node('editor-brush-snap').disabled = found.status !== 'ready';
+      renderActions();
+    }
+
+    function renderActions() {
+      actions.hidden = !active;
+      actions.setAttribute('aria-busy', String(copying));
+      copy.disabled = remove.disabled = !selected.size || copying;
     }
 
     function setActive(next) {
       if (next && !remaining().length) return;
       active = next;
       if (active) onStart?.();
-      hovered = null; picked = null;
+      hovered = null;
+      drag = null;
+      selected.clear();
       canvas.classList.toggle('editor-selecting', active);
       renderPill();
-      if (active) status('Click a text line or drag across several to remove them; Esc ends.');
       draw();
     }
 
-    /** Outlines of the lines while selecting; the hovered or dragged ones filled. */
+    async function readSelection() {
+      const form = new FormData();
+      form.append('image', found.image, 'background.png');
+      form.append('lines', JSON.stringify([...selected].map(line => found.lines.indexOf(line))));
+      const response = await fetch('/api/fixtures/read-text-lines', {method: 'POST', body: form});
+      const data = await response.json().catch(() => ({}));
+      if (!response.ok) throw new Error(data.error || `Reading text failed (${response.status}).`);
+      if (!data.text?.trim()) throw new Error('No text was recognized in the selection.');
+      return new Blob([data.text], {type: 'text/plain'});
+    }
+
+    copy.onclick = async () => {
+      if (!navigator.clipboard?.write || !window.ClipboardItem) {
+        status('Clipboard access is unavailable in this browser.', true);
+        return;
+      }
+      copying = true;
+      renderActions();
+      let readingError;
+      const content = readSelection().catch(error => { readingError = error; throw error; });
+      try {
+        // Start the clipboard write during the click while recognition runs.
+        await Promise.all([content, navigator.clipboard.write([new ClipboardItem({'text/plain': content})])]);
+        status('Text copied.');
+      } catch {
+        status(readingError?.message || 'Could not copy text to the clipboard.', true);
+      } finally {
+        copying = false;
+        renderActions();
+      }
+    };
+    remove.onclick = () => {
+      const marks = [...selected].map(polygon => ({polygon, pad: PAD}));
+      selected.clear();
+      heal.addMarks(marks);
+    };
+
+    /** Outlines of the available lines with the selection filled. */
     function overlay(target) {
       if (!active) return;
       const width = 1.5 / scale();
       target.save();
       for (const line of remaining()) {
-        const chosen = line === hovered || picked?.has(line);
+        const chosen = line === hovered || (drag?.lines ?? selected).has(line);
         target.beginPath();
         line.forEach(([x, y], index) => (index ? target.lineTo(x, y) : target.moveTo(x, y)));
         target.closePath();
@@ -124,29 +174,38 @@
 
     // Pointer: these run before the editor's own listeners and take over while active.
     canvas.addEventListener('pointerdown', event => {
-      if (!active || event.button !== 0) return;
+      if (!active || event.button !== 0 || drag) return;
       event.stopImmediatePropagation();
       event.preventDefault();
       const line = lineAt(canvasPoint(event));
-      picked = new Set(line ? [line] : []);
+      drag = {pointerId: event.pointerId, lines: new Set(line ? [line] : [])};
+      selected.clear();
       canvas.setPointerCapture(event.pointerId);
+      renderActions();
       draw();
     }, {capture: true});
     canvas.addEventListener('pointermove', event => {
       if (!active) return;
       event.stopImmediatePropagation();
       const line = lineAt(canvasPoint(event));
-      if (picked && line) picked.add(line);
-      if (line !== hovered || picked) { hovered = line; draw(); }
+      if (drag?.pointerId === event.pointerId && line) drag.lines.add(line);
+      if (line !== hovered || drag) { hovered = line; draw(); }
     }, {capture: true});
     canvas.addEventListener('pointerup', event => {
       if (!active) return;
       event.stopImmediatePropagation();
-      const lines = [...(picked ?? [])];
-      picked = null;
-      if (lines.length) heal.addMarks(lines.map(polygon => ({polygon, pad: PAD})));
-      else draw();
+      if (drag?.pointerId !== event.pointerId) return;
+      selected = drag.lines;
+      drag = null;
+      renderActions();
+      draw();
     }, {capture: true});
+    canvas.addEventListener('lostpointercapture', event => {
+      if (drag?.pointerId !== event.pointerId) return;
+      drag = null;
+      hovered = null;
+      draw();
+    });
     canvas.addEventListener('dblclick', event => { if (active) event.stopImmediatePropagation(); }, {capture: true});
     canvas.addEventListener('pointerleave', () => { if (active && hovered) { hovered = null; draw(); } });
     document.addEventListener('keydown', event => {

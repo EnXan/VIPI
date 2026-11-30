@@ -415,7 +415,13 @@
             </span>
           </div>
           <div class="editor-viewport-frame">
-          <button id="editor-select-text" class="editor-pill" type="button" aria-pressed="false" hidden></button>
+          <div class="editor-text-tools">
+            <span id="editor-text-actions" role="group" aria-label="Selected text" hidden>
+              <button id="editor-copy-text" class="small" type="button">Copy</button>
+              <button id="editor-delete-text" class="small" type="button">Delete</button>
+            </span>
+            <button id="editor-select-text" class="editor-pill" type="button" aria-pressed="false" hidden></button>
+          </div>
           <!-- Tool and view options float over the image, so showing them never moves the bar. -->
           <div class="editor-float" role="group" aria-label="Options">
             <span id="editor-brush-options" class="editor-brush-options" role="group" aria-label="Remove brush" hidden>
