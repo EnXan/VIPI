@@ -54,6 +54,8 @@ reading. If it finds no injection in a regular cloud scan, the same detector
 checks the whole image with the same policy and threshold. An image finding is
 sufficient to mark the file. See
 [recovery stages](ocr-recovery.md) for spatial retries and retained evidence.
+Local `speed` (including `fast`) skips the 1.5× missing-letter probe when the
+OCR route is `no_signal`.
 
 ```bash
 uv run vipi scan label.png screenshot.jpg

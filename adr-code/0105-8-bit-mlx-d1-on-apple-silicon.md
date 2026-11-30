@@ -1,7 +1,7 @@
 # ADR 0105: 8-bit MLX d1 on Apple Silicon
 
-Status: Accepted for implementation, 2026-11-29. The default change requires
-full development evaluation and a reserved test confirmation before merge.
+Status: Accepted, 2026-11-29. The full development evaluation and reserved
+test confirmation support the default change.
 
 ## Context and sources
 
@@ -54,7 +54,18 @@ MLX checkpoint. An existing FP16 cache remains available. OCR and both decision
 roles run offline once setup completes. The measured memory reduction includes
 the combined sampled scanner and worker footprints.
 
-The reports in PRs #162 and #163 used development data and the experiment's
-isolated worker. The full development comparison required by #152 and the
-reserved test confirmation are release gates. Linux, Windows, Intel macOS and
-CUDA inference are outside the Apple Silicon benchmark.
+On the M4 Pro, the 450-image development comparison saved 5.0% wall time in
+Speed and 5.3% in Balanced. The same benign image crossed the 0.45 threshold
+in both profiles. Balanced detected one additional attack.
+
+In the separate 104-image test comparison on the same M4 Pro, wall time
+fell by 7.0% in Speed and 6.3% in Balanced. Median combined physical memory
+fell from 9.93 to 6.18 GiB in Speed and from 10.32 to 6.60 GiB in Balanced.
+Each profile detected one additional attack among 50. False positives among
+54 benign images stayed at three in Speed and two in Balanced. OCR text and
+completeness matched on every image. The test used the existing threshold of
+0.45 and fixed the inference settings before the run.
+[Product PR](https://github.com/EnXan/VIPI/pull/164)
+
+Linux, Windows, Intel macOS and CUDA inference were outside the Apple Silicon
+benchmark.
