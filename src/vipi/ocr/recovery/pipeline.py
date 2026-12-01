@@ -131,6 +131,7 @@ def extract(
     cancel_event=None,
     on_result=None,
     decider=None,
+    skip_clear_resolution=False,
 ):
     """Recognize and review OCR candidates, then save the selected reading.
 
@@ -190,16 +191,17 @@ def extract(
             initialization_seconds,
             cancel_event,
         )
-        selected = recover_resolution(
-            original,
-            selected,
-            selection,
-            local_engine,
-            decider,
-            store,
-            attempts,
-            cancel_event,
-        )
+        if not skip_clear_resolution or selection["routing"]["route"] != "no_signal":
+            selected = recover_resolution(
+                original,
+                selected,
+                selection,
+                local_engine,
+                decider,
+                store,
+                attempts,
+                cancel_event,
+            )
         return _complete_run(
             original,
             selected,

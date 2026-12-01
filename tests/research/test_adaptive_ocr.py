@@ -163,8 +163,8 @@ def test_ready_original_keeps_selected_reading_after_guarded_resolution_probes(
     )
     assert len(engine.rasters) == 3
     assert decider.gates == 1
-    assert len(result["selection"]["decisions"]) == 2
-    assert decider.history == [("0001", "0002")]
+    assert len(result["selection"]["decisions"]) == 1
+    assert decider.history == []
     assert decider.orientation_calls == 0
     assert result["selection"]["stop_reason"] == "original_ready"
     assert result["selection"]["initial_assessment"] == {

@@ -130,6 +130,7 @@ class OcrSession:
                 engine_pool=self.pool,
                 store=store,
                 decider=self.decider,
+                skip_clear_resolution=self.mode in ("speed", "fast"),
             )
         except (Exception, KeyboardInterrupt) as error:
             error.artifacts = store.directory

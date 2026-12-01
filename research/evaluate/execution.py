@@ -1,11 +1,9 @@
 """Where a run executed: the host machine and the device of each component.
 
 Recorded in every run summary so times and memory can be read against the
-hardware they were measured on (ADR 0062). The torch rule mirrors
-``vipi.local_decisions.LocalDecisionModel._runtime``; it is repeated here so
-product sources, and with them reusable earlier results (ADR 0058), stay
-unchanged. Local OCR runs on CPU through ONNX Runtime (``vipi.ocr.session``)
-and Wolf Defender is loaded on CPU (``vipi.detection.providers.wolf_defender``).
+hardware they were measured on (ADR 0062). The PyTorch rule mirrors
+``vipi.local_decisions.LocalDecisionModel._runtime``. Local OCR runs on CPU
+through ONNX Runtime, and Wolf Defender runs on CPU.
 """
 
 import os
@@ -13,9 +11,10 @@ from pathlib import Path
 import platform
 import subprocess
 
-from vipi.config import LOCAL_DECISION_PROVIDERS, ScanOptions
+from vipi.config import LOCAL_DECISION_PROVIDERS, ScanOptions, cache_directory
 from vipi.detection.providers.jev import Jev
 from vipi.detection.providers.openai import Decisions
+from vipi.local_decisions import d1_mlx_identity
 
 TORCH_MODELS = (*LOCAL_DECISION_PROVIDERS, "wolf-defender")
 # Hosted decision providers: the model ID each sends and the API it calls.
@@ -89,10 +88,19 @@ def record(scan_options, *, device=None, host=None):
         options.resolved_decision_provider,
         options.resolved_detector,
     } & set(LOCAL_DECISION_PROVIDERS)
+    mlx = (
+        d1_mlx_identity(cache_directory() / "decisions/d1")
+        if "d1" in local_models
+        else None
+    )
+    if mlx:
+        local_models.remove("d1")
     # Looked up at call time so tests can replace the module functions.
     selected = (device or torch_device)() if local_models else None
 
     def component(name):
+        if name == "d1" and mlx:
+            return {"model": mlx["model"], "device": "metal", "dtype": "int8"}
         if name in LOCAL_DECISION_PROVIDERS:
             return {
                 "model": name,
@@ -105,17 +113,13 @@ def record(scan_options, *, device=None, host=None):
         return {"model": model, "provider": name, "service": service, "device": "api"}
 
     local_ocr = options.resolved_ocr_execution_mode == "local"
+    gpu = {"name": "Apple GPU (MLX Metal)"} if mlx else None
+    if selected and selected["device"] != "cpu":
+        gpu = {
+            key: selected[key] for key in ("name", "memory_bytes") if key in selected
+        }
     return {
-        "host": {
-            **(host or machine)(),
-            "gpu": None
-            if selected is None or selected["device"] == "cpu"
-            else {
-                key: value
-                for key, value in selected.items()
-                if key in ("name", "memory_bytes")
-            },
-        },
+        "host": {**(host or machine)(), "gpu": gpu},
         "ocr": {"model": options.resolved_ocr_model, "device": "cpu"}
         if local_ocr
         else {

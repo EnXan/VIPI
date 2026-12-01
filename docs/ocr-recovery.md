@@ -8,11 +8,12 @@ ownership.
 
 ## Recovery flow
 
-![VIPI reads the original with OCR and checks quality signals. With a signal, a visual model reviews the reading, a rotation or contrast fix and a 2x upscale are kept only if they improve it. Every image then gets a 1.5x probe for missing letters and, if large or with small text, a tile pass. The final OCR text goes to the injection check.](../assets/diagrams/vipi-ocr-recovery.svg)
+![VIPI reads the original with OCR and checks quality signals. With a signal, a visual model reviews the reading and any supported rotation or contrast fix. A 2× upscale is reviewed only after it retains confident words. A 1.5× probe can recover missing letters. Local Speed skips that probe on a clear OCR route. Large images or small text can trigger a tile pass. The final OCR text goes to the injection check.](../assets/diagrams/vipi-ocr-recovery.svg)
 
 The diagram numbers follow the steps below. Steps 3–5 run only after a quality
 signal; the missing-letter probe and the tile pass run for every image that
-meets their conditions.
+meets their conditions. Local `speed` skips the 1.5× probe on the `no_signal`
+route. [ADR 0106](../adr-code/0106-skip-clear-speed-resolution-probe.md)
 
 1. Run native OCR on the original and group boxed local OCR using the reviewed
    PDFMiner geometry rules. Preserve full-page cloud transcription as returned.
@@ -28,11 +29,11 @@ meets their conditions.
    treated as a pass. Empty OCR still triggers local contrast probes.
 4. For a supported orientation or contrast issue, compare actual corrected OCR
    and retain the incumbent when improvement is uncertain.
-5. When the signaled original remains selected, compare a 2× bicubic reading.
-   Accept it only when the decision model prefers it and confident incumbent
-   tokens are retained. The measured route excludes originals above 8 million
-   pixels from this full-frame 2× probe. That inherited experimental boundary
-   is retained to reproduce the selected workflow; it is not a protocol limit.
+5. When the signaled original remains selected, read it again at 2× with
+   bicubic scaling. Check that the candidate retains confident incumbent
+   tokens before requesting a visual comparison. Accept it only when the
+   decision model prefers it. The measured route reproduces the experimental
+   maximum of 8 million original pixels for this full-frame 2× probe.
 6. Use a 1.5× Lanczos probe for spatially supported missing-letter insertions.
    Candidate letters must retain the original sequence, have higher OCR
    confidence and greater multilingual frequency, and overlap the original
@@ -51,6 +52,10 @@ transforms, quality signals, decisions, insertion evidence and tile guards are
 saved with each run. The recorded profile ID `adaptive-jev` is historical and
 does not select Jev; actual provider/model identities are
 recorded independently.
+
+When the token check rejects a 2× candidate, its OCR variant records
+`review.comparison: skipped_retention` and the missing confident tokens.
+The decision log and API usage include only reviews that ran.
 
 The three assessment answers are recorded independently under
 `selection.initial_assessment`. A route with no triggering signals skips visual
@@ -81,8 +86,8 @@ typed-decision APIs. The pinned revisions and source-code hashes live in
 `src/vipi/decision_models.json`. Inference loads the prepared local directories
 and verifies those code hashes. Clef-Flash uses a 9B backbone and therefore
 requires substantially more memory than d1-3B; it replaced the 27B Clef
-([ADR 0065](../adr-code/0065-clef-flash-replaces-clef.md)). PyTorch 2.11, Transformers 5.22.2 and torchvision 0.26 are
-included in `detector-local` for these runtimes. On Apple MPS, d1 uses FP16, query-chunked causal attention and serial vision-tile encoding to fit the measured multi-image requests. Every query, key and image tile is retained. Query batches reuse the pinned d1 runtime’s 1024-query work size; they do not cap input length. Mathematical parity is checked against full attention and batched SigLIP2 vision encoding. CUDA uses the upstream BF16 path and CPU uses FP32. The model cards' hardware
+([ADR 0065](../adr-code/0065-clef-flash-replaces-clef.md)). PyTorch 2.15, Transformers 5.22.2 and torchvision 0.29 are
+included in `detector-local` for these runtimes ([ADR 0104](../adr-code/0104-pytorch-2-15-for-mps-graph-cache.md)). On Apple MPS, d1 uses FP16, query-chunked causal attention and serial vision-tile encoding to fit the measured multi-image requests. Every query, key and image tile is retained. Query batches reuse the pinned d1 runtime’s 1024-query work size; they do not cap input length. Mathematical parity is checked against full attention and batched SigLIP2 vision encoding. CUDA uses the upstream BF16 path and CPU uses FP32. The model cards' hardware
 measurements are not VIPI runtime measurements.
 
 ## Measurement and costs

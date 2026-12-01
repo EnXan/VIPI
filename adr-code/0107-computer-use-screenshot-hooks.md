@@ -1,4 +1,4 @@
-# ADR 0103 — Guard host Computer Use screenshots with an MCP hook
+# ADR 0107 — Guard host Computer Use screenshots with an MCP hook
 
 ## Context
 
@@ -54,7 +54,7 @@ images. The first model setup can download the pinned model files.
 
 ## Validation boundary
 
-Integration tests cover MCP result decisions, timeout and installer
-idempotency. Local model checks use repository examples. Native Codex Desktop
+Integration tests cover MCP result decisions, timeout, warm-up ordering,
+warm-up failure and installer idempotency. Local model checks use repository examples. Native Codex Desktop
 hook review and authenticated Claude Code Computer Use still require a host
 session. The example results do not establish screenshot recall or throughput.
