@@ -1,7 +1,7 @@
 # VIPI CLI
 
 The public commands are `vipi setup` and `vipi scan` (`python -m vipi`
-provides the same interface). Use Python 3.12 and uv.
+provides the same interface). Use Python 3.12 through 3.14 and uv.
 For installation, see the [README](../README.md#quick-start); for the exact
 model-to-purpose mapping, see [models and hardware](models.md). From a checkout:
 
@@ -88,6 +88,11 @@ runtime on native Apple Silicon with macOS 15 or later. Run setup again with
 your scan profile to migrate an existing d1 cache. An existing PyTorch d1
 cache works until the MLX setup completes. PyTorch decision models select CUDA,
 Apple MPS or CPU. Research scans use the same OCR and decision paths.
+
+The pinned torchvision excludes Python 3.14.1 from `detector-local`. The pinned
+ONNX Runtime wheel for Python 3.14 requires macOS 14 or later on Apple Silicon.
+On Intel Macs, use Python 3.12 or 3.13 for the OCR extra.
+
 Cloud recovery can submit additional transformed images and make billable OCR
 and decision requests. Reports retain actual usage and unknown costs as unknown.
 
