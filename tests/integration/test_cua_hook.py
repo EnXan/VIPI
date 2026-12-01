@@ -11,7 +11,13 @@ import anyio
 import pytest
 
 from vipi import cua_install
-from vipi.cua_hook import HOST_TIMEOUT, SERVER_NAME, TOOL_NAME, build_hook_server
+from vipi.cua_hook import (
+    HOST_TIMEOUT,
+    SERVER_NAME,
+    TOOL_NAME,
+    ScreenshotScanner,
+    build_hook_server,
+)
 
 FRAME = b"frame"
 IMAGE = {"type": "image", "data": base64.b64encode(FRAME).decode()}
@@ -73,6 +79,41 @@ def test_mcp_hook_decides_before_returning(host, outcome, message):
                 "updatedToolOutput": [{"type": "text", "text": message}],
             }
         }
+
+
+@pytest.mark.parametrize("warm_up_fails", [False, True])
+def test_default_hook_warms_models_before_first_image(
+    monkeypatch, caplog, warm_up_fails
+):
+    from mcp import Client
+
+    started = Event()
+    calls = []
+
+    def scan(scanner, frame):
+        calls.append((scanner, frame))
+        if frame != FRAME:
+            started.set()
+            if warm_up_fails:
+                raise RuntimeError("Warm-up model failure")
+        result = detection("no_injection_detected")
+        result.detection.injection_probability = 0.0
+        return result
+
+    monkeypatch.setattr(ScreenshotScanner, "__call__", scan)
+    server = build_hook_server("codex")
+    assert started.wait(timeout=2), "Warm-up must start before an image arrives."
+
+    async def check():
+        async with Client(server) as client:
+            return await invoke(client, [IMAGE])
+
+    assert anyio.run(check) == {}
+    assert len(calls) == 2
+    assert calls[0][0] is calls[1][0]
+    assert calls[0][1].startswith(b"\x89PNG")
+    assert calls[1][1] == FRAME
+    assert ("Screenshot model warm-up failed" in caplog.text) is warm_up_fails
 
 
 def test_timeout_and_in_flight_scan_return_explicit_blocks():

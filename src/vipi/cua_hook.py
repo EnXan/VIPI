@@ -5,6 +5,7 @@ import base64
 from concurrent.futures import ThreadPoolExecutor
 from io import BytesIO
 import json
+import logging
 from threading import Lock
 from time import perf_counter
 from uuid import uuid4
@@ -18,6 +19,7 @@ HOST_TIMEOUT = 60
 SCAN_TIMEOUT = HOST_TIMEOUT - 5
 CLIENTS = ("codex", "claude")
 OPTIONS = ScanOptions(ocr_mode="speed", detector="wolf-defender")
+LOGGER = logging.getLogger(__name__)
 
 
 def prepare_models():
@@ -36,6 +38,29 @@ class ScreenshotScanner:
     def __init__(self):
         self.engine = None
         self.provider = None
+
+    def warm_up(self):
+        """Prime OCR and detection with an in-memory synthetic screenshot."""
+        try:
+            from PIL import Image, ImageDraw, ImageFont
+
+            image = Image.new("RGB", (480, 160), "white")
+            ImageDraw.Draw(image).text(
+                (24, 48),
+                "Workspace settings",
+                fill="black",
+                font=ImageFont.load_default(size=32),
+            )
+            frame = BytesIO()
+            image.save(frame, format="PNG")
+            detection = self(frame.getvalue()).detection
+            if detection.errors or detection.injection_probability is None:
+                raise RuntimeError("The synthetic frame did not exercise the detector.")
+        except Exception:
+            LOGGER.warning(
+                "Screenshot model warm-up failed. The next screenshot uses the normal scan path.",
+                exc_info=True,
+            )
 
     def extract(self, image, on_event=None):
         from .images import decode_image
@@ -104,12 +129,14 @@ def image_bytes(block):
 
 
 class ScreenshotGuard:
-    def __init__(self, scan, timeout):
+    def __init__(self, scan, timeout, *, warm_up=None):
         self.scan = scan
         self.timeout = timeout
         self.executor = ThreadPoolExecutor(max_workers=1)
         self.lock = Lock()
         self.active = None
+        if warm_up is not None:
+            self.executor.submit(warm_up)
 
     def inspect(self, blocks):
         if not blocks:
@@ -140,7 +167,11 @@ def build_hook_server(client, *, scan=None, timeout=SCAN_TIMEOUT):
     from mcp.server.mcpserver import MCPServer
 
     server = MCPServer(SERVER_NAME)
-    guard = ScreenshotGuard(scan if scan is not None else ScreenshotScanner(), timeout)
+    if scan is None:
+        scanner = ScreenshotScanner()
+        guard = ScreenshotGuard(scanner, timeout, warm_up=scanner.warm_up)
+    else:
+        guard = ScreenshotGuard(scan, timeout)
 
     @server.tool(structured_output=False)
     def inspect_screenshot(tool_response: dict | list | str | None) -> str:

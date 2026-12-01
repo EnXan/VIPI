@@ -20,7 +20,9 @@ Use Computer Use as usual. VIPI checks image blocks returned by
 Claude Code. The hook uses the host's screenshot and requires no separate
 screen recording permission. It runs one native OCR pass per raster view and
 uses VIPI's existing metadata, barcode, OpenStego and detector checks. Image
-bytes and OCR text are kept in memory.
+bytes and OCR text are kept in memory. The server warms both models on a
+synthetic image at startup. A screenshot received during warm-up waits within
+the normal scan deadline.
 
 A finding, incomplete scan or VIPI scan timeout returns a text replacement.
 VIPI allows 55 seconds for one tool result, including all of its image blocks.

@@ -29,6 +29,12 @@ gets a block response. The 55-second scan deadline leaves five seconds of the
 60-second hook window for host dispatch and delivery. A timed-out inference
 may finish in the worker, but its late result cannot release the screenshot.
 
+When the MCP server starts, it queues one synthetic image on the scan worker
+to warm both models. MCP can connect while the models load. A screenshot that
+arrives during warm-up queues behind it within the existing scan deadline.
+If warm-up fails, the server logs the failure and the normal scan path can
+retry. The synthetic image stays in memory.
+
 The installer prepares the models before writing host config. It registers the
 Claude MCP server before the hook so an interrupted install can be retried.
 

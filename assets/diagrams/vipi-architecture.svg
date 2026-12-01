@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 440" role="img" aria-labelledby="title desc">
   <title id="title">VIPI package boundaries</title>
-  <desc id="desc">CLI files, captured MCP screenshots and screenshots from host hooks use the shared scanner. The CLI returns a report and exit code. The manual MCP tool returns the PNG or a text status. The hook returns a delivery decision. Cloud detection can also receive the input raster directly. Research tools import the product package.</desc>
+  <desc id="desc">CLI files, captured MCP screenshots and screenshots from host hooks use the shared scanner. The CLI returns a report and exit code. The manual MCP tool returns the PNG or a text status. The hook warms its models at startup and returns a delivery decision. Cloud detection can also receive the input raster directly. Research tools import the product package.</desc>
   <defs>
     <style>
       .bg { fill: #FFFFFF; stroke: rgba(11,12,16,.12); }
@@ -93,7 +93,7 @@
   <rect class="card" x="33.5" y="196.5" width="314" height="58" rx="4"/>
   <text class="step" x="49" y="216">VIPI.CUA · VIPI.CUA_HOOK</text>
   <text class="title" x="49" y="239">Screenshot guard</text>
-  <text class="mono" x="204" y="239">CAPTURE · HOOK</text>
+  <text class="mono" x="204" y="239">CAPTURE · WARM HOOK</text>
   <path class="wire" d="M348 225H407V189"/>
   <path class="head" d="M407 181l-5 9h10z"/>
   <text class="step" x="441" y="236">SHARED BY ALL</text>

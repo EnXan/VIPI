@@ -20,7 +20,7 @@ the research web UI are not included in the wheel.
 | --- | --- |
 | `vipi.cli` | Argument parsing, terminal interaction and process exit codes |
 | `vipi.cua` | macOS capture and guarded screenshot delivery over local MCP |
-| `vipi.cua_hook` | Bounded local scans and hook decisions for images from the host's Computer Use tools |
+| `vipi.cua_hook` | Model warm-up, bounded local scans and hook decisions for images from the host's Computer Use tools |
 | `vipi.cua_install` | Registration of the screenshot MCP server and hook in the host configuration |
 | `vipi.scanner` | A shared image scan and sequential scans of selected inputs |
 | `vipi.inputs` | File discovery and immutable Git branch-diff inputs |
