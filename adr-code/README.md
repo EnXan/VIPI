@@ -77,7 +77,8 @@ Temporary planning and review queues belong in `.llm-plans/`.
 | [0104](0104-pytorch-2-15-for-mps-graph-cache.md) | PyTorch 2.15 so that `torch.mps.empty_cache()` also releases per-shape MPS graphs (amends 0080) |
 | [0105](0105-8-bit-mlx-d1-on-apple-silicon.md) | Prepared local d1 on Apple Silicon uses the pinned 8-bit MLX export in a separate offline worker |
 | [0106](0106-skip-clear-speed-resolution-probe.md) | Local Speed and its Fast alias skip the 1.5× OCR probe on the `no_signal` route (amends 0044) |
-| [0107](0107-computer-use-screenshot-hooks.md) | Automatic local MCP hook scans the host's Computer Use screenshot with a prewarmed, bounded single-pass check |
+| [0107](0107-python-versions-and-headless-ocr.md) | Support Python 3.12 through 3.14 with version-specific OCR pins and headless OpenCV |
+| [0108](0108-computer-use-screenshot-hooks.md) | Automatic local MCP hook scans the host's Computer Use screenshot with a prewarmed, bounded single-pass check |
 
 When revising an agreed decision, write its replacement with a summary of the
 old ADR (identifier, decision, rationale and reason for revision), then delete

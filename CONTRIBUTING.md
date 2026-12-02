@@ -22,7 +22,7 @@ directly. Please keep changes focused and avoid including unrelated cleanup.
 
 ## Development setup
 
-VIPI development uses Python 3.12 and [uv](https://docs.astral.sh/uv/).
+VIPI development uses Python 3.12 through 3.14 and [uv](https://docs.astral.sh/uv/).
 From the repository root, install the project and the dependencies used by the
 development checks:
 

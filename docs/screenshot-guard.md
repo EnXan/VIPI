@@ -30,7 +30,7 @@ The host hook allows 60 seconds to leave five seconds for dispatch and delivery.
 If the MCP connection or handler itself fails, the tested clients can still
 forward the original result. The hook covers the matched tool results.
 Detection quality on full Computer Use sessions still needs evaluation.
-See [ADR 0107](../adr-code/0107-computer-use-screenshot-hooks.md).
+See [ADR 0108](../adr-code/0108-computer-use-screenshot-hooks.md).
 
 ## Capture and scan the main display manually
 

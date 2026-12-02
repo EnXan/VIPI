@@ -1,4 +1,4 @@
-# ADR 0107 — Guard host Computer Use screenshots with an MCP hook
+# ADR 0108 — Guard host Computer Use screenshots with an MCP hook
 
 ## Context
 
