@@ -2166,6 +2166,15 @@ wheels = [
 ]
 
 [[package]]
+name = "tomlkit"
+version = "0.15.3"
+source = { registry = "https://pypi.org/simple" }
+sdist = { url = "https://files.pythonhosted.org/packages/c9/85/4a7c68111c057a6498f5bc721ef93b388b420bb31d7020759f18a5f0c2ec/tomlkit-0.15.3.tar.gz", hash = "sha256:b3c3020ec1a4bd469d12e31fb4da938e7f6ba758cdbec3fd9047db63120eaf81", size = 204435, upload-time = "2026-11-24T07:21:10.422Z" }
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/c3/49/6b0a22e69c844c0b18cb66c206bdd791693d0cf845badc5f84e6448f2192/tomlkit-0.15.3-py3-none-any.whl", hash = "sha256:a83ce6de3b648e68dd9b50aabadad749ba823eb58b1d026f3c0a283c4767a9c1", size = 55467, upload-time = "2026-11-24T07:21:11.239Z" },
+]
+
+[[package]]
 name = "torch"
 version = "2.15.0"
 source = { registry = "https://pypi.org/simple" }
@@ -2456,7 +2465,7 @@ wheels = [
 
 [[package]]
 name = "vipi-scanner"
-version = "0.24.0"
+version = "0.25.0"
 source = { editable = "." }
 dependencies = [
     { name = "python-dotenv" },
@@ -2464,6 +2473,10 @@ dependencies = [
 ]
 
 [package.optional-dependencies]
+cua = [
+    { name = "mcp" },
+    { name = "tomlkit" },
+]
 detector-local = [
     { name = "accelerate" },
     { name = "huggingface-hub" },
@@ -2530,6 +2543,7 @@ requires-dist = [
     { name = "huggingface-hub", marker = "extra == 'detector-local'", specifier = ">=1.32.0" },
     { name = "huggingface-hub", marker = "extra == 'research'", specifier = ">=1.32.0" },
     { name = "jsonschema", marker = "extra == 'research'", specifier = ">=4.26.0" },
+    { name = "mcp", marker = "extra == 'cua'", specifier = ">=2.3.0,<3" },
     { name = "mcp", marker = "extra == 'research'", specifier = ">=2.3.0" },
     { name = "numpy", marker = "python_full_version >= '3.13' and extra == 'ocr'", specifier = "==2.5.5" },
     { name = "numpy", marker = "python_full_version >= '3.13' and extra == 'ocr-cuda'", specifier = "==2.5.5" },
@@ -2558,6 +2572,7 @@ requires-dist = [
     { name = "ruff", marker = "extra == 'test'", specifier = "==0.14.0" },
     { name = "safetensors", marker = "extra == 'detector-local'", specifier = "==0.8.0" },
     { name = "sentencepiece", marker = "extra == 'detector-local'", specifier = "==0.2.3" },
+    { name = "tomlkit", marker = "extra == 'cua'", specifier = ">=0.13,<1" },
     { name = "torch", marker = "(sys_platform == 'linux' and extra == 'detector-local') or (sys_platform == 'win32' and extra == 'detector-local')", specifier = "==2.15.0", index = "https://download.pytorch.org/whl/cpu" },
     { name = "torch", marker = "sys_platform != 'linux' and sys_platform != 'win32' and extra == 'detector-local'", specifier = "==2.15.0" },
     { name = "torchvision", marker = "(sys_platform == 'linux' and extra == 'detector-local') or (sys_platform == 'win32' and extra == 'detector-local')", specifier = "==0.29.2", index = "https://download.pytorch.org/whl/cpu" },
@@ -2570,7 +2585,7 @@ requires-dist = [
     { name = "zxing-cpp", marker = "extra == 'ocr'", specifier = "==3.1.1" },
     { name = "zxing-cpp", marker = "extra == 'ocr-cuda'", specifier = "==3.1.1" },
 ]
-provides-extras = ["ocr", "ocr-cuda", "test", "detector-local", "research"]
+provides-extras = ["ocr", "ocr-cuda", "test", "detector-local", "research", "cua"]
 
 [[package]]
 name = "wcwidth"

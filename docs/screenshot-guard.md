@@ -1,0 +1,86 @@
+# Screenshot guard
+
+## Automatic scanning in Codex or Claude Code
+
+From the VIPI checkout, run one setup command for your client:
+
+```bash
+uv run --locked --extra ocr --extra detector-local --extra cua python -m vipi.cua_hook install codex
+uv run --locked --extra ocr --extra detector-local --extra cua python -m vipi.cua_hook install claude
+```
+
+Setup prepares pinned PP-OCRv6 Tiny and Wolf Defender small models, registers
+the local stdio server and adds a synchronous `PostToolUse` hook. The first
+setup may download model files. Scans run locally and need no API key.
+Start a new local session. In Codex, review and trust the VIPI hook when
+prompted. Enable your client's built-in Computer Use if it is currently off.
+
+Use Computer Use as usual. VIPI checks image blocks returned by
+`mcp__cua_repl__js` in Codex and the built-in `computer-use` MCP server in
+Claude Code. The hook uses the host's screenshot and requires no separate
+screen recording permission. It runs one native OCR pass per raster view and
+uses VIPI's existing metadata, barcode, OpenStego and detector checks. Image
+bytes and OCR text are kept in memory. The server warms both models on a
+synthetic image at startup. A screenshot received during warm-up waits within
+the normal scan deadline.
+
+A finding, incomplete scan or VIPI scan timeout returns a text replacement.
+VIPI allows 55 seconds for one tool result, including all of its image blocks.
+The host hook allows 60 seconds to leave five seconds for dispatch and delivery.
+If the MCP connection or handler itself fails, the tested clients can still
+forward the original result. The hook covers the matched tool results.
+Detection quality on full Computer Use sessions still needs evaluation.
+See [ADR 0108](../adr-code/0108-computer-use-screenshot-hooks.md).
+
+## Capture and scan the main display manually
+
+The local MCP tool `guarded_screenshot` captures the main display and runs
+VIPI's full local Speed scan with d1. A completed scan without a finding
+returns the original PNG. A finding, capture failure or incomplete scan
+returns a short status without image bytes or extracted text.
+
+### Set up the manual macOS tool
+
+Run these commands from the repository root:
+
+```bash
+uv sync --extra ocr --extra detector-local --extra cua
+uv run --no-sync vipi setup --ocr-mode speed
+```
+
+In macOS **System Settings → Privacy & Security → Screen & System Audio
+Recording**, grant screen recording access to the app that launches the
+server. Restart the app if macOS requests it.
+
+Register the server in Codex or Claude Code from the same directory:
+
+```bash
+codex mcp add vipi-frame-guard -- "$PWD/.venv/bin/python" -m vipi.cua
+claude mcp add --transport stdio vipi-frame-guard -- "$PWD/.venv/bin/python" -m vipi.cua
+```
+
+Start a new local session and ask it to call `guarded_screenshot`. Put a
+non-sensitive window on the main display before testing. The scan runs on
+the Mac. The MCP client receives the approved PNG and can send it to its
+model. VIPI deletes its temporary screenshot and scan files on normal
+completion, including handled capture and scan failures.
+
+The first scan includes model loading and can exceed Codex's default
+60-second tool timeout. A cold test on a small image took almost five minutes
+on the development Mac. For a CLI test, start Codex with a longer timeout:
+
+```bash
+codex -c 'mcp_servers.vipi-frame-guard.tool_timeout_sec=600'
+```
+
+For the desktop app, set `tool_timeout_sec = 600` in the
+`[mcp_servers.vipi-frame-guard]` section of your Codex configuration.
+See the [Codex configuration reference](https://learn.chatgpt.com/docs/config-file/config-reference).
+
+### Manual capture coverage
+
+The check applies to images returned by `guarded_screenshot`. Built-in
+computer-use tools, other MCP servers, shell captures and image uploads have
+their own image paths. Each call scans the entire captured PNG independently.
+The Speed profile checks extracted evidence and can miss prompt injections.
+See [ADR 0102](../adr-code/0102-guarded-macos-screenshots.md).

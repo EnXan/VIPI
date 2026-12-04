@@ -23,7 +23,7 @@ injections.
 
 - **CI/CD:** pull-request images before AI review tools read them
 - **Image ingestion:** uploads before they enter an AI pipeline
-- **Agents:** screenshots before an agent acts on them
+- **Agents:** [scan screenshots](docs/screenshot-guard.md) before an agent acts on them
 
 ## Demo
 

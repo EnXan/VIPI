@@ -4,7 +4,7 @@ Use Python 3.12 through 3.14 and uv. The repository defaults to Python 3.12.
 From the repository root:
 
 ```bash
-uv sync --extra ocr --extra detector-local --extra research --extra test
+uv sync --extra ocr --extra detector-local --extra research --extra test --extra cua
 ```
 
 `uv run` uses the synchronized `.venv` without activation. Use `uv add` and
@@ -69,13 +69,13 @@ to the previous version; preserve clearly historical references. The version
 command updates `pyproject.toml` and `uv.lock`.
 
 After the version PR merges and CI passes, update `main` and push an annotated
-tag matching `uv version --short`. The commands below illustrate version 0.24.0.
+tag matching `uv version --short`. The commands below illustrate version 0.25.0.
 
 ```bash
 git switch main
 git pull --ff-only
-git tag -a v0.24.0 -m "Release v0.24.0"
-git push origin v0.24.0
+git tag -a v0.25.0 -m "Release v0.25.0"
+git push origin v0.25.0
 ```
 
 The `v*` tag starts CI, builds distributions and publishes to PyPI through
