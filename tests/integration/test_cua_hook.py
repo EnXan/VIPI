@@ -2,6 +2,7 @@
 
 import base64
 import json
+import os
 from pathlib import Path
 from threading import Event
 import tomllib
@@ -11,6 +12,7 @@ import anyio
 import pytest
 
 from vipi import cua_install
+from vipi.cli import main
 from vipi.cua_hook import (
     HOST_TIMEOUT,
     SERVER_NAME,
@@ -147,6 +149,50 @@ def test_timeout_and_in_flight_scan_return_explicit_blocks():
                 finish.set()
 
     anyio.run(check)
+
+
+@pytest.mark.parametrize("install_status", [0, 1])
+def test_setup_uses_a_persistent_published_runtime(
+    tmp_path, monkeypatch, install_status
+):
+    calls = []
+
+    def run(command, *, check, env=None):
+        assert check is False
+        calls.append((command, env))
+        return SimpleNamespace(returncode=install_status if len(calls) == 1 else 0)
+
+    monkeypatch.setattr(Path, "home", lambda: tmp_path)
+    monkeypatch.setattr(cua_install, "version", lambda _: "1.2.3")
+    monkeypatch.setattr(cua_install, "which", lambda _: "uv")
+    monkeypatch.setattr(cua_install, "subprocess", SimpleNamespace(run=run))
+
+    assert main(["setup", "--computer-use", "codex"]) == install_status
+    install, environment = calls[0]
+    runtime = tmp_path / ".vipi/screenshot-guard/1.2.3"
+    assert install == [
+        "uv",
+        "tool",
+        "install",
+        "--quiet",
+        "vipi-scanner[ocr,detector-local,cua]==1.2.3",
+    ]
+    assert environment["UV_TOOL_DIR"] == str(runtime / "tools")
+    assert environment["UV_TOOL_BIN_DIR"] == str(runtime / "bin")
+    if install_status:
+        assert len(calls) == 1
+    else:
+        python = "Scripts/python.exe" if os.name == "nt" else "bin/python"
+        assert calls[1] == (
+            [
+                str(runtime / "tools/vipi-scanner" / python),
+                "-m",
+                "vipi.cua_hook",
+                "install",
+                "codex",
+            ],
+            None,
+        )
 
 
 @pytest.mark.parametrize("host", ["codex", "claude"])

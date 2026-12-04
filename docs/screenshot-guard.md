@@ -2,16 +2,20 @@
 
 ## Automatic scanning in Codex or Claude Code
 
-From the VIPI checkout, run one setup command for your client:
+With [uv](https://docs.astral.sh/uv/getting-started/installation/) installed,
+run the command for your client:
 
 ```bash
-uv run --locked --extra ocr --extra detector-local --extra cua python -m vipi.cua_hook install codex
-uv run --locked --extra ocr --extra detector-local --extra cua python -m vipi.cua_hook install claude
+uvx --from vipi-scanner vipi setup --computer-use codex
+uvx --from vipi-scanner vipi setup --computer-use claude
 ```
 
-Setup prepares pinned PP-OCRv6 Tiny and Wolf Defender small models, registers
-the local stdio server and adds a synchronous `PostToolUse` hook. The first
-setup may download model files. Scans run locally and need no API key.
+If you already installed VIPI 0.26.0 or later, run
+`vipi setup --computer-use codex` or `vipi setup --computer-use claude`.
+Setup installs the matching PyPI package under `~/.vipi/screenshot-guard/`,
+prepares pinned PP-OCRv6 Tiny and Wolf Defender small models, registers the
+local stdio server and adds a synchronous `PostToolUse` hook. The first setup
+may download dependencies and model files. Scans run locally and need no API key.
 Start a new local session. In Codex, review and trust the VIPI hook when
 prompted. Enable your client's built-in Computer Use if it is currently off.
 

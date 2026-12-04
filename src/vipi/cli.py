@@ -20,6 +20,7 @@ from .config import (
     CLOUD_OCR_PROVIDERS,
     DECISION_PROVIDERS,
 )
+from .cua_hook import CLIENTS as COMPUTER_USE_CLIENTS
 from .reporting import report_overwrites_input, write_report
 
 BRAND_LOGO = """\
@@ -178,7 +179,12 @@ def build_parser():
     )
     commands = parser.add_subparsers(dest="command", required=True)
     prepare = commands.add_parser(
-        "setup", help="Download and verify the required local models"
+        "setup", help="Prepare local models or install a Computer Use hook"
+    )
+    prepare.add_argument(
+        "--computer-use",
+        choices=COMPUTER_USE_CLIENTS,
+        help="Install the local screenshot guard for this client",
     )
     prepare.add_argument(
         "--detector",
@@ -299,6 +305,11 @@ def main(argv=None):
     print_brand(console)
 
     try:
+        if args.command == "setup" and args.computer_use:
+            from .cua_install import install_published_hook
+
+            return install_published_hook(args.computer_use)
+
         from .scanner import scan
         from .model_setup import setup
 

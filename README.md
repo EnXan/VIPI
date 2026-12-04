@@ -44,6 +44,14 @@ Requires Python 3.12 through 3.14 and [uv](https://docs.astral.sh/uv/getting-sta
 | Setup | API keys for the providers you use | Several GB of model downloads |
 | Cost | Provider API charges per scan | Free |
 
+### Computer Use
+
+```bash
+uvx --from vipi-scanner vipi setup --computer-use codex
+```
+
+For Claude Code, use `claude`. See [Screenshot guard](docs/screenshot-guard.md).
+
 ### Cloud
 
 Google Cloud Vision reads the text and OpenAI's Decisions API checks it. Set
