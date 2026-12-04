@@ -181,7 +181,20 @@ def build_hook_server(client, *, scan=None, timeout=SCAN_TIMEOUT):
             return "{}"
         if client == "codex":
             return json.dumps(
-                {"decision": "block", "reason": reason, "systemMessage": reason}
+                {
+                    "decision": "block",
+                    "reason": reason,
+                    "systemMessage": reason,
+                    "hookSpecificOutput": {
+                        "hookEventName": "PostToolUse",
+                        "additionalContext": (
+                            "Show this warning on its own line in the next visible chat "
+                            "message. Keep the warning in the final reply if you continue "
+                            "working. Translate it to the user's language when needed.\n\n"
+                            f"⚠️ **{reason}**"
+                        ),
+                    },
+                }
             )
         return json.dumps(
             {

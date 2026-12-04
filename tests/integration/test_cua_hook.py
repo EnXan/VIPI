@@ -36,6 +36,15 @@ async def invoke(client, payload):
     return json.loads(result.content[0].text)
 
 
+def assert_codex_block(result, message):
+    assert result["decision"] == "block"
+    assert result["reason"] == result["systemMessage"] == message
+    output = result["hookSpecificOutput"]
+    assert output["hookEventName"] == "PostToolUse"
+    assert "visible chat message" in output["additionalContext"]
+    assert output["additionalContext"].endswith(f"\n\n⚠️ **{message}**")
+
+
 @pytest.mark.parametrize("host", ["codex", "claude"])
 @pytest.mark.parametrize(
     "outcome, message",
@@ -73,11 +82,7 @@ def test_mcp_hook_decides_before_returning(host, outcome, message):
     if message is None:
         assert result == {}
     elif host == "codex":
-        assert result == {
-            "decision": "block",
-            "reason": message,
-            "systemMessage": message,
-        }
+        assert_codex_block(result, message)
     else:
         assert result == {
             "hookSpecificOutput": {
@@ -141,20 +146,12 @@ def test_timeout_and_in_flight_scan_return_explicit_blocks():
                 timeout_message = "VIPI scan timed out. Image withheld."
                 first = await invoke(client, [IMAGE])
                 assert started.is_set()
-                assert first == {
-                    "decision": "block",
-                    "reason": timeout_message,
-                    "systemMessage": timeout_message,
-                }
+                assert_codex_block(first, timeout_message)
                 second = await invoke(client, [IMAGE])
                 busy_message = (
                     "VIPI is still scanning a previous screenshot. Image withheld."
                 )
-                assert second == {
-                    "decision": "block",
-                    "reason": busy_message,
-                    "systemMessage": busy_message,
-                }
+                assert_codex_block(second, busy_message)
             finally:
                 finish.set()
 

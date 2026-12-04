@@ -38,6 +38,11 @@ retry. The synthetic image stays in memory.
 The installer prepares the models before writing host config. It registers the
 Claude MCP server before the hook so an interrupted install can be retried.
 
+When a Codex hook blocks a screenshot, VIPI sends the fixed reason in
+`systemMessage` and uses `PostToolUse` developer context to ask for a
+standalone warning in the chat. The hook details record the warning.
+The assistant generates the chat line. Blocking is independent of that reply.
+
 ## Alternatives and consequences
 
 The full local scan provides OCR review and recovery, which increases
