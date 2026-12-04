@@ -29,6 +29,7 @@ synthetic image at startup. A screenshot received during warm-up waits within
 the normal scan deadline.
 
 A finding, incomplete scan or VIPI scan timeout returns a text replacement.
+In Codex, VIPI also sends the block reason as a hook warning.
 VIPI allows 55 seconds for one tool result, including all of its image blocks.
 The host hook allows 60 seconds to leave five seconds for dispatch and delivery.
 If the MCP connection or handler itself fails, the tested clients can still

@@ -180,7 +180,9 @@ def build_hook_server(client, *, scan=None, timeout=SCAN_TIMEOUT):
         if reason is None:
             return "{}"
         if client == "codex":
-            return json.dumps({"decision": "block", "reason": reason})
+            return json.dumps(
+                {"decision": "block", "reason": reason, "systemMessage": reason}
+            )
         return json.dumps(
             {
                 "hookSpecificOutput": {
