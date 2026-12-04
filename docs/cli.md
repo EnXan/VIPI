@@ -35,6 +35,10 @@ Without `--diff`, at least one path is required.
 | `--detector auto|jev|openai|wolf-defender|clef-flash|d1` | Injection detector. Default `auto` follows the decision provider. |
 | `-h`, `--help` | Show root or command help and exit without preparing models. |
 
+| Setup-only option | Meaning and default |
+| --- | --- |
+| `--computer-use codex|claude` | Install the [local screenshot guard](screenshot-guard.md) for Codex or Claude Code. Uses the fixed screenshot models and prepares the hook instead of the scan models. Off by default. |
+
 | Scan-only option | Meaning and default |
 | --- | --- |
 | `--diff REFERENCE` | Select committed images added/modified since the common ancestor of REFERENCE and HEAD. |

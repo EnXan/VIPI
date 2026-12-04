@@ -1,12 +1,49 @@
 """Register the local screenshot MCP server and its PostToolUse hook."""
 
+from importlib.metadata import version
 import json
 import os
 from pathlib import Path
+from shutil import which
+import subprocess
 import sys
 from tempfile import NamedTemporaryFile
 
 from .cua_hook import HOST_TIMEOUT, SERVER_NAME, TOOL_NAME, prepare_models
+
+
+def install_published_hook(client):
+    """Provision a persistent interpreter, including when setup runs via uvx."""
+    uv = which("uv")
+    if uv is None:
+        raise ValueError("Install uv and run setup again.")
+
+    package_version = version("vipi-scanner")
+    runtime = Path.home() / ".vipi" / "screenshot-guard" / package_version
+    tools = runtime / "tools"
+    package = f"vipi-scanner[ocr,detector-local,cua]=={package_version}"
+    print("Preparing the local screenshot guard runtime.", flush=True)
+    installed = subprocess.run(
+        [uv, "tool", "install", "--quiet", package],
+        env=dict(
+            os.environ, UV_TOOL_DIR=str(tools), UV_TOOL_BIN_DIR=str(runtime / "bin")
+        ),
+        check=False,
+    )
+    if installed.returncode:
+        return installed.returncode
+
+    python = "Scripts/python.exe" if os.name == "nt" else "bin/python"
+    return subprocess.run(
+        [
+            str(tools / "vipi-scanner" / python),
+            "-m",
+            "vipi.cua_hook",
+            "install",
+            client,
+        ],
+        check=False,
+    ).returncode
 
 
 def _read(path):
