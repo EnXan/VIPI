@@ -67,7 +67,7 @@ ocr-cuda = [
     "zxing-cpp==3.1.1",
     "c2pa-python==0.39.0",
 ]
-test = ["fonttools==4.68.0", "pytest==9.2.0", "ruff==0.14.0"]
+test = ["fonttools==4.68.0", "pytest==9.2.0", "ruff==0.17.6"]
 detector-local = [
     "huggingface-hub>=1.32.0",
     "torch==2.15.0",
