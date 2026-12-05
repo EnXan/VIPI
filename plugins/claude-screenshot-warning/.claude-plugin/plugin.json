@@ -1,6 +1,6 @@
 {
   "name": "vipi-screenshot-warning",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Displays a native Claude Code warning when VIPI withholds a desktop or browser screenshot.",
   "author": { "name": "VIPI" },
   "repository": "https://github.com/EnXan/VIPI",

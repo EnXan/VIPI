@@ -28,6 +28,6 @@ export function register(on) {
   on('ui.render', { component: 'AbovePrompt' }, ($, event, next) => {
     if (!screenshotBlocked) return next(event);
     const { Text } = $.ui.resolve(event);
-    return Text({ bold: true, color: 'yellow', children: ['⚠ VIPI — Screenshot blocked'] });
+    return Text({ bold: true, color: 'warning', children: ['⚠ VIPI — Screenshot blocked'] });
   });
 }

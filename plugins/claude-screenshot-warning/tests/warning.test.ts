@@ -31,7 +31,9 @@ for (const surface of ['desktop', 'terminal'] as const) {
 
     expect(await $.classic.PostToolUse(screenshot)).toEqual(blocked);
     const ui = await $.ui.mount({ ...prompt, surface });
-    expect(await ui.find({ type: 'Text', text: label })).toBeDefined();
+    expect(await ui.find({ type: 'Text', text: label })).toMatchObject({
+      props: { color: 'warning' },
+    });
 
     await $.turn.start({ turnId: 'turn-2' });
     const nextTurn = await $.ui.mount({ ...prompt, surface });
