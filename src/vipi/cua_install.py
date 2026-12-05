@@ -24,7 +24,7 @@ def install_published_hook(client):
     package = f"vipi-scanner[ocr,detector-local,cua]=={package_version}"
     print("Preparing the local screenshot guard runtime.", flush=True)
     installed = subprocess.run(
-        [uv, "tool", "install", "--quiet", package],
+        [uv, "tool", "install", "--quiet", "--python", sys.executable, package],
         env=dict(
             os.environ, UV_TOOL_DIR=str(tools), UV_TOOL_BIN_DIR=str(runtime / "bin")
         ),
