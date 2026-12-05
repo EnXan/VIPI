@@ -73,7 +73,11 @@ def test_mcp_hook_decides_before_returning(host, outcome, message):
     if message is None:
         assert result == {}
     elif host == "codex":
-        assert result == {"decision": "block", "reason": message}
+        assert result == {
+            "decision": "block",
+            "reason": message,
+            "systemMessage": message,
+        }
     else:
         assert result == {
             "hookSpecificOutput": {
@@ -134,16 +138,22 @@ def test_timeout_and_in_flight_scan_return_explicit_blocks():
             build_hook_server("codex", scan=scan, timeout=0.03)
         ) as client:
             try:
+                timeout_message = "VIPI scan timed out. Image withheld."
                 first = await invoke(client, [IMAGE])
                 assert started.is_set()
                 assert first == {
                     "decision": "block",
-                    "reason": "VIPI scan timed out. Image withheld.",
+                    "reason": timeout_message,
+                    "systemMessage": timeout_message,
                 }
                 second = await invoke(client, [IMAGE])
+                busy_message = (
+                    "VIPI is still scanning a previous screenshot. Image withheld."
+                )
                 assert second == {
                     "decision": "block",
-                    "reason": "VIPI is still scanning a previous screenshot. Image withheld.",
+                    "reason": busy_message,
+                    "systemMessage": busy_message,
                 }
             finally:
                 finish.set()
