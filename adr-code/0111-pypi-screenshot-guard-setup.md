@@ -13,7 +13,8 @@ published package.
 
 Add `vipi setup --computer-use codex|claude`. It uses `uv tool install`
 to provision the matching published version and its screenshot dependencies
-under `~/.vipi/screenshot-guard/`. It calls the existing installer from
+under `~/.vipi/screenshot-guard/`, using the Python interpreter running setup.
+It calls the existing installer from
 that interpreter. The installer prepares the fixed screenshot models
 and registers the existing MCP server and hook.
 

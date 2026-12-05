@@ -4,6 +4,7 @@ import base64
 import json
 import os
 from pathlib import Path
+import sys
 from threading import Event
 import tomllib
 from types import SimpleNamespace
@@ -181,6 +182,8 @@ def test_setup_uses_a_persistent_published_runtime(
         "tool",
         "install",
         "--quiet",
+        "--python",
+        sys.executable,
         "vipi-scanner[ocr,detector-local,cua]==1.2.3",
     ]
     assert environment["UV_TOOL_DIR"] == str(runtime / "tools")
