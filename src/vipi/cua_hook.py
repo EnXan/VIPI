@@ -1,4 +1,4 @@
-"""Inspect image results from existing Computer Use tools over MCP stdio."""
+"""Inspect screenshot results from host tools over MCP stdio."""
 
 import argparse
 import base64
@@ -176,7 +176,7 @@ def build_hook_server(client, *, scan=None, timeout=SCAN_TIMEOUT):
 
     @server.tool(structured_output=False)
     def inspect_screenshot(tool_response: dict | list | str | None) -> str:
-        """Scan images in a Computer Use tool response and return a hook decision."""
+        """Scan inline images in a tool response and return a hook decision."""
         reason = guard.inspect(image_blocks(tool_response))
         if reason is None:
             return "{}"
@@ -203,7 +203,7 @@ def build_hook_server(client, *, scan=None, timeout=SCAN_TIMEOUT):
 def main(argv=None):
     parser = argparse.ArgumentParser(
         prog="python -m vipi.cua_hook",
-        description="Check Computer Use screenshots with a local MCP hook.",
+        description="Check screenshots from host tools with a local MCP hook.",
     )
     parser.add_argument("command", choices=("install", "serve"))
     parser.add_argument("client", choices=CLIENTS)

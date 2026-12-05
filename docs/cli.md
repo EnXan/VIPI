@@ -37,7 +37,7 @@ Without `--diff`, at least one path is required.
 
 | Setup-only option | Meaning and default |
 | --- | --- |
-| `--computer-use codex|claude` | Install the [local screenshot guard](screenshot-guard.md) for Codex or Claude Code. Uses the fixed screenshot models and prepares the hook instead of the scan models. Off by default. |
+| `--computer-use codex|claude` | Install the [local screenshot guard](screenshot-guard.md) for Codex or Claude Code, including screenshots from Claude Desktop's built-in browser in local Code sessions. Uses the fixed screenshot models and prepares the hook instead of the scan models. Off by default. |
 
 | Scan-only option | Meaning and default |
 | --- | --- |
