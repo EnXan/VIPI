@@ -36,6 +36,31 @@ forward the original result. The hook covers the matched tool results.
 Detection quality on full Computer Use sessions still needs evaluation.
 See [ADR 0108](../adr-code/0108-computer-use-screenshot-hooks.md).
 
+### Show blocks in Claude Code
+
+The optional `vipi-screenshot-warning` plugin shows **⚠ VIPI — Screenshot blocked**
+above the prompt when VIPI withholds an image. The warning stays visible until
+the next turn. It works in local Claude Code terminal sessions and in the Claude
+Desktop **Code** tab when Claude Code can run the plugin's settings-event hook.
+
+1. Install the Claude screenshot guard from VIPI 0.27.0 or later.
+
+   ```bash
+   uvx --from 'vipi-scanner>=0.27.0' vipi setup --computer-use claude
+   ```
+
+2. In a local Claude Code session, install the plugin and start a fresh session.
+
+   ```text
+   /plugin install vipi-screenshot-warning --marketplace EnXan/VIPI
+   ```
+
+The plugin uses Claude Code [mods](https://code.claude.com/docs/en/plugins/mods/overview),
+available from version 2.1.287 in the terminal and 2.1.286 in Desktop. In managed
+sessions where Claude Code restricts [settings-event handlers](https://code.claude.com/docs/en/plugins/mods/admin#know-which-hooks-of-a-users-mod-dont-run),
+an administrator must install it as an organization mod for the warning to appear.
+See [ADR 0112](../adr-code/0112-claude-screenshot-warning-plugin.md).
+
 ## Capture and scan the main display manually
 
 The local MCP tool `guarded_screenshot` captures the main display and runs

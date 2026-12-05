@@ -80,6 +80,7 @@ Temporary planning and review queues belong in `.llm-plans/`.
 | [0107](0107-python-versions-and-headless-ocr.md) | Support Python 3.12 through 3.14 with version-specific OCR pins and headless OpenCV |
 | [0108](0108-computer-use-screenshot-hooks.md) | Automatic local MCP hook scans the host's Computer Use screenshot with a prewarmed, bounded single-pass check |
 | [0111](0111-pypi-screenshot-guard-setup.md) | One setup command installs the screenshot guard from PyPI into a persistent runtime |
+| [0112](0112-claude-screenshot-warning-plugin.md) | An optional Claude Code mod shows the VIPI block above the prompt |
 
 When revising an agreed decision, write its replacement with a summary of the
 old ADR (identifier, decision, rationale and reason for revision), then delete
