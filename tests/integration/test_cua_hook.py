@@ -78,7 +78,13 @@ def test_mcp_hook_decides_before_returning(host, outcome, message):
         assert result == {
             "hookSpecificOutput": {
                 "hookEventName": "PostToolUse",
-                "updatedToolOutput": [{"type": "text", "text": message}],
+                "updatedToolOutput": [
+                    {
+                        "type": "text",
+                        "text": message,
+                        "_meta": {"vipi/screenshotBlocked": True},
+                    }
+                ],
             }
         }
 

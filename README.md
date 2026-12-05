@@ -52,6 +52,10 @@ uvx --from vipi-scanner vipi setup --computer-use codex
 
 For Claude Code, use `claude`. See [Screenshot guard](docs/screenshot-guard.md).
 
+For a visible block warning in Claude Code, install the optional plugin in a
+local session with `/plugin install vipi-screenshot-warning --marketplace EnXan/VIPI`.
+It requires the [Claude screenshot guard](docs/screenshot-guard.md#show-blocks-in-claude-code) from VIPI 0.27.0 or later.
+
 ### Cloud
 
 Google Cloud Vision reads the text and OpenAI's Decisions API checks it. Set

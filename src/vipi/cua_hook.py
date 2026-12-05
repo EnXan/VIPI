@@ -15,6 +15,7 @@ from .results import OcrResult
 
 SERVER_NAME = "vipi-screenshot-hook"
 TOOL_NAME = "inspect_screenshot"
+CLAUDE_BLOCK_MARKER = "vipi/screenshotBlocked"
 HOST_TIMEOUT = 60
 SCAN_TIMEOUT = HOST_TIMEOUT - 5
 CLIENTS = ("codex", "claude")
@@ -185,7 +186,13 @@ def build_hook_server(client, *, scan=None, timeout=SCAN_TIMEOUT):
             {
                 "hookSpecificOutput": {
                     "hookEventName": "PostToolUse",
-                    "updatedToolOutput": [{"type": "text", "text": reason}],
+                    "updatedToolOutput": [
+                        {
+                            "type": "text",
+                            "text": reason,
+                            "_meta": {CLAUDE_BLOCK_MARKER: True},
+                        }
+                    ],
                 }
             }
         )
