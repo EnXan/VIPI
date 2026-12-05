@@ -20,6 +20,7 @@ const prompt = {
   plugin: 'vipi-screenshot-warning',
   props: { bodyColumns: 80 },
 };
+const browserBatch = { ...screenshot, tool_name: 'mcp__Claude_Browser__browser_batch' };
 
 for (const surface of ['desktop', 'terminal'] as const) {
   test(`shows a warning on ${surface} for a VIPI block until the next turn`, async ($, on) => {
@@ -35,6 +36,10 @@ for (const surface of ['desktop', 'terminal'] as const) {
     await $.turn.start({ turnId: 'turn-2' });
     const nextTurn = await $.ui.mount({ ...prompt, surface });
     expect(await nextTurn.find({ type: 'Text', text: label })).toBeUndefined();
+
+    expect(await $.classic.PostToolUse(browserBatch)).toEqual(blocked);
+    const browserUI = await $.ui.mount({ ...prompt, surface });
+    expect(await browserUI.find({ type: 'Text', text: label })).toBeDefined();
   });
 
   test(`leaves ${surface} unmarked for clean or untrusted tool output`, async ($, on) => {

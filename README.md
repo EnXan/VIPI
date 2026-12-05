@@ -50,11 +50,10 @@ Requires Python 3.12 through 3.14 and [uv](https://docs.astral.sh/uv/getting-sta
 uvx --from vipi-scanner vipi setup --computer-use codex
 ```
 
-For Claude Code, use `claude`. See [Screenshot guard](docs/screenshot-guard.md).
-
-For a visible block warning in Claude Code, install the optional plugin in a
-local session with `/plugin install vipi-screenshot-warning --marketplace EnXan/VIPI`.
-It requires the [Claude screenshot guard](docs/screenshot-guard.md#show-blocks-in-claude-code) from VIPI 0.27.0 or later.
+For Claude Code, use `claude`. VIPI 0.28.0 also checks inline screenshots from
+Claude Desktop's built-in browser in local Code sessions. Install the optional
+[Claude Code plugin](docs/screenshot-guard.md#show-blocks-in-claude-code) to show
+a warning above the prompt when VIPI blocks a screenshot.
 
 ### Cloud
 
