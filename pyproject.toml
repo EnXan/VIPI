@@ -49,7 +49,7 @@ ocr = [
     "pdfminer-six==20260107",
     "wordfreq>=3.1.1,<4",
     "resvg-py==0.5.0",
-    "zxing-cpp==3.1.1",
+    "zxing-cpp==3.2.0.post1",
     "c2pa-python==0.39.0",
 ]
 ocr-cuda = [
@@ -64,7 +64,7 @@ ocr-cuda = [
     "pdfminer-six==20260107",
     "wordfreq>=3.1.1,<4",
     "resvg-py==0.5.0",
-    "zxing-cpp==3.1.1",
+    "zxing-cpp==3.2.0.post1",
     "c2pa-python==0.39.0",
 ]
 test = ["fonttools==4.68.0", "pytest==9.2.0", "ruff==0.14.0"]
