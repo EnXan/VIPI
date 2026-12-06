@@ -184,6 +184,12 @@ def build_parser():
     update.add_argument(
         "--version", default="latest", help="VIPI release version (default: latest)"
     )
+    uninstall = commands.add_parser(
+        "uninstall", help="Remove VIPI and its local screenshot integrations"
+    )
+    uninstall.add_argument(
+        "--purge-runs", action="store_true", help="Also delete stored VIPI scan runs"
+    )
     prepare = commands.add_parser(
         "setup", help="Prepare local models or install a Computer Use hook"
     )
@@ -300,7 +306,7 @@ def main(argv=None):
     parser = build_parser()
     args = parser.parse_args(argv)
     if (
-        args.command != "update"
+        args.command in {"setup", "scan"}
         and args.ocr_execution_mode == "cloud"
         and args.ocr_mode is not None
     ):
@@ -315,6 +321,12 @@ def main(argv=None):
     print_brand(console)
 
     try:
+        if args.command == "uninstall":
+            from .uninstall import uninstall_installation
+
+            uninstall_installation(purge_runs=args.purge_runs)
+            return 0
+
         if args.command == "update":
             from .update import update_installation
 

@@ -11,6 +11,12 @@ from tempfile import NamedTemporaryFile
 
 from .cua_hook import HOST_TIMEOUT, SERVER_NAME, TOOL_NAME, prepare_models
 
+CONFIG_TEMP_PREFIX = ".vipi-config-"
+
+
+def guard_runtime_root():
+    return Path.home() / ".vipi" / "screenshot-guard"
+
 
 def install_published_hook(client, package_version=None):
     """Provision a persistent interpreter, including when setup runs via uvx."""
@@ -19,7 +25,7 @@ def install_published_hook(client, package_version=None):
         raise ValueError("Install uv and run setup again.")
 
     package_version = package_version or version("vipi-scanner")
-    runtime = Path.home() / ".vipi" / "screenshot-guard" / package_version
+    runtime = guard_runtime_root() / package_version
     tools = runtime / "tools"
     package = f"vipi-scanner[ocr,detector-local,cua]=={package_version}"
     print("Preparing the local screenshot guard runtime.", flush=True)
@@ -58,7 +64,11 @@ def _write(path, value, original):
         return
     path.parent.mkdir(parents=True, exist_ok=True)
     with NamedTemporaryFile(
-        mode="w", encoding="utf-8", dir=path.parent, delete=False
+        mode="w",
+        encoding="utf-8",
+        dir=path.parent,
+        prefix=CONFIG_TEMP_PREFIX,
+        delete=False,
     ) as temporary:
         staged = Path(temporary.name)
         try:
@@ -66,7 +76,7 @@ def _write(path, value, original):
             temporary.close()
             if _read(path) != original:
                 raise ValueError(
-                    f"{path} changed during installation. Run setup again."
+                    f"{path} changed while VIPI was updating it. Retry the command."
                 )
             staged.replace(path)
         finally:

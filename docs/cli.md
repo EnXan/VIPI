@@ -1,7 +1,8 @@
 # VIPI CLI
 
-The public commands are `vipi setup`, `vipi scan`, and `vipi update` (`python -m vipi`
-provides the same interface). Use Python 3.12 through 3.14 and uv.
+The public commands are `vipi setup`, `vipi scan`, `vipi update`, and
+`vipi uninstall` (`python -m vipi` provides the same interface). Use Python 3.12
+through 3.14 and uv.
 For installation, see the [README](../README.md#quick-start); for the exact
 model-to-purpose mapping, see [models and hardware](models.md). From a checkout:
 
@@ -32,6 +33,14 @@ See [Updates](screenshot-guard.md#update-vipi-and-its-integrations) for examples
 | Update-only option | Meaning and default |
 | --- | --- |
 | `--version VERSION` | Default `latest` selects the latest stable VIPI package and refreshes the Claude plugin from the VIPI marketplace. An exact release version selects that VIPI package and the Claude plugin from its matching release tag. |
+
+`vipi uninstall [--purge-runs]` removes the uv-installed VIPI CLI, its local
+screenshot integrations, downloaded models, and identifiable temporary files.
+See [Uninstall](screenshot-guard.md#uninstall-vipi-and-its-integrations) for scope.
+
+| Uninstall-only option | Meaning and default |
+| --- | --- |
+| `--purge-runs` | Also delete stored scan runs under VIPI's cache. Default off. |
 
 | Shared setup/scan option | Meaning and default |
 | --- | --- |

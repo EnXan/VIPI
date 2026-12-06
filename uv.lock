@@ -2465,17 +2465,17 @@ wheels = [
 
 [[package]]
 name = "vipi-scanner"
-version = "0.29.1"
+version = "0.30.0"
 source = { editable = "." }
 dependencies = [
     { name = "python-dotenv" },
     { name = "rich" },
+    { name = "tomlkit" },
 ]
 
 [package.optional-dependencies]
 cua = [
     { name = "mcp" },
-    { name = "tomlkit" },
 ]
 detector-local = [
     { name = "accelerate" },
@@ -2572,7 +2572,7 @@ requires-dist = [
     { name = "ruff", marker = "extra == 'test'", specifier = "==0.14.0" },
     { name = "safetensors", marker = "extra == 'detector-local'", specifier = "==0.8.0" },
     { name = "sentencepiece", marker = "extra == 'detector-local'", specifier = "==0.2.3" },
-    { name = "tomlkit", marker = "extra == 'cua'", specifier = ">=0.13,<1" },
+    { name = "tomlkit", specifier = ">=0.13,<1" },
     { name = "torch", marker = "(sys_platform == 'linux' and extra == 'detector-local') or (sys_platform == 'win32' and extra == 'detector-local')", specifier = "==2.15.0", index = "https://download.pytorch.org/whl/cpu" },
     { name = "torch", marker = "sys_platform != 'linux' and sys_platform != 'win32' and extra == 'detector-local'", specifier = "==2.15.0" },
     { name = "torchvision", marker = "(sys_platform == 'linux' and extra == 'detector-local') or (sys_platform == 'win32' and extra == 'detector-local')", specifier = "==0.29.2", index = "https://download.pytorch.org/whl/cpu" },
