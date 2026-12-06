@@ -12,8 +12,14 @@ permissions:
 
 jobs:
   checks:
-    name: checks
+    name: checks (Python ${{ matrix.python }})
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        python: ["3.12", "3.13", "3.14"]
+    env:
+      UV_PYTHON: ${{ matrix.python }}
     steps:
       - name: Check out repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -23,15 +29,15 @@ jobs:
       - name: Install uv and Python
         uses: astral-sh/setup-uv@1db35dd8eee11c5894872e0b383ae6c406cf738d # v10.4.0
         with:
-          python-version: "3.12"
+          python-version: ${{ matrix.python }}
           enable-cache: true
 
       - name: Check release tag matches package version
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: matrix.python == '3.12' && startsWith(github.ref, 'refs/tags/v')
         run: test "${GITHUB_REF_NAME#v}" = "$(uv version --short)"
 
       - name: Install project dependencies
-        run: uv sync --locked --extra ocr --extra detector-local --extra research --extra test
+        run: uv sync --locked --extra ocr --extra detector-local --extra research --extra test --extra cua
 
       - name: Lint
         run: uv run --locked ruff check src/vipi research tests
@@ -43,16 +49,19 @@ jobs:
         run: uv run --locked pytest -q tests/research
 
       - name: Build wheel and source distribution
+        if: matrix.python == '3.12'
         run: uv build --no-sources
 
       - name: Smoke test wheel
+        if: matrix.python == '3.12'
         run: uv run --isolated --no-project --with dist/*.whl -- vipi --help
 
       - name: Smoke test source distribution
+        if: matrix.python == '3.12'
         run: uv run --isolated --no-project --with dist/*.tar.gz -- vipi --help
 
       - name: Upload distributions
-        if: startsWith(github.ref, 'refs/tags/v')
+        if: matrix.python == '3.12' && startsWith(github.ref, 'refs/tags/v')
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: python-distributions

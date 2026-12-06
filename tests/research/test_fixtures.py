@@ -627,6 +627,28 @@ def test_read_text_lines_requires_valid_line_indices(tmp_path, lines):
     assert response.status_code == 400
 
 
+def test_read_text_lines_returns_fixed_errors(tmp_path, monkeypatch):
+    from research.fixtures import text_boxes
+    from research.workbench.web import create_app
+
+    client = create_app(repository_root=tmp_path).test_client()
+    for kind, status, message in (
+        (text_boxes.Unavailable, 503, text_boxes.SETUP_HINT),
+        (ValueError, 400, "The selected text lines could not be read."),
+    ):
+
+        def fail(*args):
+            raise kind("Internal OCR error for /private/example/model.onnx")
+
+        monkeypatch.setattr(text_boxes, "read_lines", fail)
+        response = client.post(
+            "/api/fixtures/read-text-lines",
+            data={"image": (BytesIO(raster()), "bg.png"), "lines": "[0]"},
+        )
+        assert response.status_code == status
+        assert response.get_json() == {"error": message}
+
+
 def test_text_lines_without_the_tiny_model_says_how_to_set_it_up(tmp_path, monkeypatch):
     from research.fixtures import text_boxes
     from research.workbench.web import create_app

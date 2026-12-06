@@ -12,7 +12,7 @@
 </p>
 
 <p align="center">
-  <a href="https://github.com/EnXan/VIPI/blob/main/pyproject.toml"><img alt="Python 3.12" src="https://img.shields.io/badge/Python-3.12-0B0C10?logo=python&logoColor=white&labelColor=5C616C"></a>
+  <a href="https://github.com/EnXan/VIPI/blob/main/pyproject.toml"><img alt="Python 3.12 to 3.14" src="https://img.shields.io/badge/Python-3.12%20to%203.14-0B0C10?logo=python&logoColor=white&labelColor=5C616C"></a>
   <a href="https://pypi.org/project/vipi-scanner/"><img alt="PyPI version" src="https://img.shields.io/pypi/v/vipi-scanner?logo=pypi&logoColor=white&color=0B0C10&labelColor=5C616C"></a>
   <a href="https://github.com/EnXan/VIPI/blob/main/docs/cli.md#platform-validation-status"><img alt="OS Support: macOS | Linux | Windows" src="https://img.shields.io/badge/OS-macOS%20%7C%20Linux%20%7C%20Windows-0B0C10?labelColor=5C616C"></a>
 </p>
@@ -23,7 +23,7 @@ injections.
 
 - **CI/CD:** pull-request images before AI review tools read them
 - **Image ingestion:** uploads before they enter an AI pipeline
-- **Agents:** screenshots before an agent acts on them
+- **Agents:** [scan screenshots](docs/screenshot-guard.md) before an agent acts on them
 
 ## Demo
 
@@ -34,7 +34,7 @@ injections.
 
 ## Quick start
 
-Requires Python 3.12 and [uv](https://docs.astral.sh/uv/getting-started/installation/).
+Requires Python 3.12 through 3.14 and [uv](https://docs.astral.sh/uv/getting-started/installation/).
 
 | | Cloud | Local |
 | :-- | :-- | :-- |
@@ -43,6 +43,21 @@ Requires Python 3.12 and [uv](https://docs.astral.sh/uv/getting-started/installa
 | Hardware | ~8 GB RAM, no GPU | 16–48 GB memory, ideally Apple Silicon or a GPU |
 | Setup | API keys for the providers you use | Several GB of model downloads |
 | Cost | Provider API charges per scan | Free |
+
+### Computer Use
+
+```bash
+uv tool install vipi-scanner
+vipi setup --computer-use codex
+```
+
+For Claude Code, use `claude`. VIPI also checks inline screenshots from Claude
+Desktop's built-in browser in local Code sessions. Install the optional
+[Claude Code plugin](docs/screenshot-guard.md#show-blocks-in-claude-code) to show
+a warning above the prompt when VIPI blocks a screenshot.
+
+Run `vipi update` to update the installed CLI, configured screenshot guards,
+and the user-installed Claude warning plugin.
 
 ### Cloud
 

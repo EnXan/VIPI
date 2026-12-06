@@ -74,10 +74,10 @@ def register(app):
             return jsonify(error="Select one or more text lines."), 400
         try:
             return jsonify(text=text_boxes.read_lines(image.read(), indices))
-        except text_boxes.Unavailable as error:
-            return jsonify(error=str(error)), 503
-        except ValueError as error:
-            return jsonify(error=str(error)), 400
+        except text_boxes.Unavailable:
+            return jsonify(error=text_boxes.SETUP_HINT), 503
+        except ValueError:
+            return jsonify(error="The selected text lines could not be read."), 400
 
     @app.get("/api/fixtures/options")
     def fixture_options():

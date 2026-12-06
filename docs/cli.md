@@ -1,7 +1,7 @@
 # VIPI CLI
 
-The public commands are `vipi setup` and `vipi scan` (`python -m vipi`
-provides the same interface). Use Python 3.12 and uv.
+The public commands are `vipi setup`, `vipi scan`, and `vipi update` (`python -m vipi`
+provides the same interface). Use Python 3.12 through 3.14 and uv.
 For installation, see the [README](../README.md#quick-start); for the exact
 model-to-purpose mapping, see [models and hardware](models.md). From a checkout:
 
@@ -25,6 +25,14 @@ credentials are checked when scanning. Scanning never downloads models.
 recursively. With `--diff` and no paths, it scans the current directory's scope.
 Without `--diff`, at least one path is required.
 
+`vipi update [--version VERSION]` updates a PyPI installation managed by uv,
+its configured screenshot guards, and the user-installed Claude warning plugin.
+See [Updates](screenshot-guard.md#update-vipi-and-its-integrations) for examples.
+
+| Update-only option | Meaning and default |
+| --- | --- |
+| `--version VERSION` | Default `latest` selects the latest stable VIPI package and refreshes the Claude plugin from the VIPI marketplace. An exact release version selects that VIPI package and the Claude plugin from its matching release tag. |
+
 | Shared setup/scan option | Meaning and default |
 | --- | --- |
 | `--modus local|cloud` | Full execution mode. Default local; a direct cloud `--ocr-model` also infers cloud for compatibility. |
@@ -34,6 +42,10 @@ Without `--diff`, at least one path is required.
 | `--decision-provider clef-flash|d1|jev|openai` | OCR review model. Default local quality: Clef-Flash; other local profiles: d1; cloud: OpenAI Decisions. |
 | `--detector auto|jev|openai|wolf-defender|clef-flash|d1` | Injection detector. Default `auto` follows the decision provider. |
 | `-h`, `--help` | Show root or command help and exit without preparing models. |
+
+| Setup-only option | Meaning and default |
+| --- | --- |
+| `--computer-use codex|claude` | Install the [local screenshot guard](screenshot-guard.md) for Codex or Claude Code, including screenshots from Claude Desktop's built-in browser in local Code sessions. Uses the fixed screenshot models and prepares the hook instead of the scan models. Off by default. |
 
 | Scan-only option | Meaning and default |
 | --- | --- |
@@ -88,6 +100,11 @@ runtime on native Apple Silicon with macOS 15 or later. Run setup again with
 your scan profile to migrate an existing d1 cache. An existing PyTorch d1
 cache works until the MLX setup completes. PyTorch decision models select CUDA,
 Apple MPS or CPU. Research scans use the same OCR and decision paths.
+
+The pinned torchvision excludes Python 3.14.1 from `detector-local`. The pinned
+ONNX Runtime wheel for Python 3.14 requires macOS 14 or later on Apple Silicon.
+On Intel Macs, use Python 3.12 or 3.13 for the OCR extra.
+
 Cloud recovery can submit additional transformed images and make billable OCR
 and decision requests. Reports retain actual usage and unknown costs as unknown.
 

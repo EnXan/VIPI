@@ -76,6 +76,10 @@ def build_parser():
     detect.add_argument(
         "--output-dir", type=Path, default=detector_text.DEFAULT_OUTPUT_DIRECTORY
     )
+    browser = commands.add_parser(
+        "browser-context", help="Compare local decisions on a Claude Browser replay."
+    )
+    browser.add_argument("manifest", type=Path, help="Path to the JSON replay manifest.")
     return parser
 
 
@@ -136,6 +140,13 @@ def detect_text_command(args):
 
 
 def dispatch(args):
+    if args.command == "browser-context":
+        import json
+
+        from .browser_context import run
+
+        print(json.dumps(run(args.manifest), indent=2))
+        return 0
     if args.command == "detect-text":
         return detect_text_command(args)
     if args.command == "run":
