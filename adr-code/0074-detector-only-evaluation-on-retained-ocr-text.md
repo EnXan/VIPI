@@ -6,7 +6,7 @@ Status: Accepted, 2026-11-15.
 
 Local configurations detect 15–19 % of injection images on the development
 split, cloud configurations 74–85 %
-([baselines](../research/baselines), [README results](../README.md#performance)).
+([baselines](../research/baselines), [README results](../README.md#results)).
 An audit of the retained detector inputs (`detection/*/inputs.json`) for
 [issue #68](https://github.com/EnXan/VIPI/issues/68) showed that every
 existing detector pair already saw byte-identical text: Prompt Guard against d1

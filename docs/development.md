@@ -1,15 +1,19 @@
 # Development
 
-Use Python 3.12 and uv. From the repository root:
+Use Python 3.12 through 3.14 and uv. The repository defaults to Python 3.12.
+From the repository root:
 
 ```bash
-uv sync --extra ocr --extra detector-local --extra research --extra test
+uv sync --extra ocr --extra detector-local --extra research --extra test --extra cua
 ```
 
 `uv run` uses the synchronized `.venv` without activation. Use `uv add` and
 `uv remove` for dependencies and keep `uv.lock` synchronized. Tests and lint
 need no downloaded models, dataset or API keys. Prepare models and download the
 dataset only when running scans or the workbench.
+
+Set `UV_PYTHON` to `3.13` or `3.14` for both `uv sync` and subsequent `uv run`
+commands when testing a different interpreter.
 
 ## Commands and checks
 
@@ -48,6 +52,9 @@ they require no paid API calls. Builds and help smoke tests do not establish
 trained-model accuracy. Report the actual operating system/model tested; see
 [platform validation](cli.md#platform-validation-status).
 
+Ubuntu CI runs the existing checks on Python 3.12, 3.13 and 3.14. It builds and
+smoke-tests the release artifacts once on Python 3.12.
+
 ## Releases
 
 Include a version bump in the same PR as release-worthy changes:
@@ -62,13 +69,13 @@ to the previous version; preserve clearly historical references. The version
 command updates `pyproject.toml` and `uv.lock`.
 
 After the version PR merges and CI passes, update `main` and push an annotated
-tag matching `uv version --short`. For version 0.22.2:
+tag matching `uv version --short`. The commands below illustrate version 0.28.1.
 
 ```bash
 git switch main
 git pull --ff-only
-git tag -a v0.22.2 -m "Release v0.22.2"
-git push origin v0.22.2
+git tag -a v0.28.1 -m "Release v0.28.1"
+git push origin v0.28.1
 ```
 
 The `v*` tag starts CI, builds distributions and publishes to PyPI through

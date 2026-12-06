@@ -14,11 +14,14 @@ the research web UI are not included in the wheel.
 
 ## Product boundaries
 
-![The scanner connects files and Git inputs to OCR, detection and reports. Cloud detection can also receive the source raster. Research tools import the product package.](../assets/diagrams/vipi-architecture.svg)
+![The scanner connects CLI inputs and captured or hooked MCP screenshots to OCR and detection. Cloud detection can also receive the source raster. Research tools import the product package.](../assets/diagrams/vipi-architecture.svg)
 
 | Module | Owns |
 | --- | --- |
 | `vipi.cli` | Argument parsing, terminal interaction and process exit codes |
+| `vipi.cua` | macOS capture and guarded screenshot delivery over local MCP |
+| `vipi.cua_hook` | Model warm-up, bounded local scans and hook decisions for images from Computer Use and Claude Desktop's built-in browser |
+| `vipi.cua_install` | Registration of the screenshot MCP server and hook in the host configuration |
 | `vipi.scanner` | A shared image scan and sequential scans of selected inputs |
 | `vipi.inputs` | File discovery and immutable Git branch-diff inputs |
 | `vipi.images` | Raster decoding and preparation for hosted image decisions |
@@ -50,9 +53,12 @@ CLI -> file/Git inputs -> scanner.scan_image
 
 `scan_image()` accepts image bytes or a path. It needs no existing OCR run,
 dataset catalog or web application. Model sessions and providers can be reused
-across an image selection. Scans continue to save input copies, transformed
-images and reproducible detection artifacts; partial OCR failures retain their
-artifact location in the report.
+across an image selection. CLI scans save input copies, transformed images and
+reproducible detection artifacts. Partial OCR failures retain their artifact
+location in the report. The [MCP screenshot guard](screenshot-guard.md) uses
+`scan_image()` in memory for host tool results and returns a host-specific
+decision. The manual macOS capture tool uses a temporary run directory and
+controls whether a captured PNG becomes a tool result.
 
 The detector's `detect(evidence)` path operates in memory without filesystem
 artifacts. `detect_ocr()` consumes an `OcrResult` directly and persists its checks
@@ -152,6 +158,9 @@ evaluation code ([ADR 0053](../adr-code/0053-one-evaluation-dataset.md)).
 `ocr` and `ocr-cuda` select alternative ONNX OCR runtimes and shared image,
 layout and quality-signal dependencies. `detector-local` supplies PyTorch,
 Transformers, the local decision models and Wolf Defender's runtime dependencies.
+On native Apple Silicon, `vipi setup` uses uv to prepare the pinned MLX d1
+dependencies in a separate cache environment. OCR review and text detection
+share one offline MLX worker per scanner process.
 `research` supplies Flask for the local workbench; `test` supplies pytest and
 Ruff. Cloud installation with `ocr` requires neither PyTorch nor TensorFlow.
 

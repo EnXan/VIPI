@@ -28,11 +28,11 @@ LOCAL_MODE_PREVIEW_LIMITS = {
 
 
 def local_preview_maximum(mode, device, image_count):
-    """Apply the local mode target and measured MPS safety ceiling."""
+    """Apply the local mode target and the measured Apple GPU preview size."""
     if mode not in LOCAL_MODE_PREVIEW_LIMITS:
         raise ValueError(f"Unsupported local OCR mode: {mode}")
     maximum = LOCAL_MODE_PREVIEW_LIMITS[mode]
-    if device == "mps":
+    if device in {"mps", "metal"}:
         hardware_maximum = 1024 if image_count == 1 else 512
         return hardware_maximum if maximum is None else min(maximum, hardware_maximum)
     return maximum

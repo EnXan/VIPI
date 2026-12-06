@@ -106,7 +106,7 @@ def recognize_scaled(original, factor, method, engine, store, attempts, cancel_e
 def recover_resolution(
     original, selected, selection, engine, decider, store, attempts, cancel_event
 ):
-    """Review a guarded 2x reading, then apply supported 1.5x letter insertions.
+    """Check token retention before reviewing 2x OCR, then probe for insertions.
 
     Update the existing selection record with decisions and applied corrections.
     Eligibility uses the confident regions present before either resolution probe.
@@ -129,37 +129,47 @@ def recover_resolution(
             original, 2, "bicubic", engine, store, attempts, cancel_event
         )
         if candidate["text"].strip() and candidate["text"] != selected["text"]:
-            number = len(decisions) + 1
-            record = decider.compare(
-                original,
-                selected,
-                candidate,
-                store.directory / "decisions" / f"{number:04d}",
-            )
-            outcome = read_choice(
-                record["response"],
-                "comparison",
-                ("improved", "equivalent", "worse", "uncertain"),
-            )
             try:
                 missing = retained_confident_tokens(
                     selected["step"]["regions"], candidate["text"]
                 )
             except ValueError:
                 missing = ["<no_confident_tokens>"]
-            decisions.append(
-                {
-                    "kind": "upscale_comparison",
-                    **record,
-                    "comparison": outcome,
+            if missing:
+                candidate["step"]["review"] = {
+                    "comparison": "skipped_retention",
+                    "incumbent": selected["id"],
                     "lost_confident_tokens": missing,
                 }
-            )
-            if outcome == "improved" and not missing:
-                selected = candidate
-                selection.update(
-                    stop_reason="guarded_upscale_improvement", review_action="accept"
+                write_json(
+                    store.directory / "attempts.json", [a["step"] for a in attempts]
                 )
+            else:
+                number = len(decisions) + 1
+                record = decider.compare(
+                    original,
+                    selected,
+                    candidate,
+                    store.directory / "decisions" / f"{number:04d}",
+                )
+                outcome = read_choice(
+                    record["response"],
+                    "comparison",
+                    ("improved", "equivalent", "worse", "uncertain"),
+                )
+                decisions.append(
+                    {
+                        "kind": "upscale_comparison",
+                        **record,
+                        "comparison": outcome,
+                        "lost_confident_tokens": missing,
+                    }
+                )
+                if outcome == "improved":
+                    selected = candidate
+                    selection.update(
+                        stop_reason="guarded_upscale_improvement", review_action="accept"
+                    )
 
     if confident_regions:
         probe = recognize_scaled(
