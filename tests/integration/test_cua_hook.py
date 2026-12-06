@@ -204,9 +204,15 @@ def test_setup_uses_a_persistent_published_runtime(
         )
 
 
-@pytest.mark.parametrize("host", ["codex", "claude"])
+@pytest.mark.parametrize(
+    "host, matchers",
+    [
+        ("codex", ["^mcp__cua_repl__js$"]),
+        ("claude", ["^mcp__computer[-_]use__.*$", "^mcp__Claude_Browser__.*$"]),
+    ],
+)
 def test_install_is_idempotent_and_preserves_other_settings(
-    host, tmp_path, monkeypatch
+    host, matchers, tmp_path, monkeypatch
 ):
     monkeypatch.setattr(Path, "home", lambda: tmp_path)
     monkeypatch.delenv("CODEX_HOME", raising=False)
@@ -248,6 +254,9 @@ def test_install_is_idempotent_and_preserves_other_settings(
     if host == "codex":
         assert registered[SERVER_NAME]["startup_readiness"] == "connection"
     hooks = parse(installed[0])["hooks"]["PostToolUse"]
-    assert len(hooks) == 2 and "Bash" in hooks[0]["matcher"]
-    assert hooks[1]["hooks"][0]["input"] == {"tool_response": "${tool_response}"}
-    assert hooks[1]["hooks"][0]["timeout"] == HOST_TIMEOUT
+    assert "Bash" in hooks[0]["matcher"]
+    assert [group["matcher"] for group in hooks[1:]] == matchers
+    for group in hooks[1:]:
+        assert len(group["hooks"]) == 1
+        assert group["hooks"][0]["input"] == {"tool_response": "${tool_response}"}
+        assert group["hooks"][0]["timeout"] == HOST_TIMEOUT

@@ -151,6 +151,7 @@ def _configure_claude():
         raise ValueError("Claude Code hooks are disabled in settings.json.")
     _register_server(mcp.setdefault("mcpServers", {}), "claude")
     _register_hook(settings, "^mcp__computer[-_]use__.*$")
+    _register_hook(settings, "^mcp__Claude_Browser__.*$")
     return [
         (mcp_path, json.dumps(mcp, indent=2) + "\n", mcp_original),
         (settings_path, json.dumps(settings, indent=2) + "\n", settings_original),

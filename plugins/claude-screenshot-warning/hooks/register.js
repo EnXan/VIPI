@@ -1,4 +1,4 @@
-const COMPUTER_USE_TOOL = /^mcp__computer[-_]use__/;
+const SCREENSHOT_TOOL = /^mcp__(?:computer[-_]use|Claude_Browser)__/;
 const BLOCK_MARKER = 'vipi/screenshotBlocked';
 
 export function register(on) {
@@ -12,7 +12,7 @@ export function register(on) {
     return next(event);
   });
 
-  on('classic.PostToolUse', { tool_name: COMPUTER_USE_TOOL }, async ($, event, next) => {
+  on('classic.PostToolUse', { tool_name: SCREENSHOT_TOOL }, async ($, event, next) => {
     const outcome = await next(event);
     const output = outcome.updatedToolOutput;
     const hasBlock = Array.isArray(output) && output.some(
@@ -28,6 +28,6 @@ export function register(on) {
   on('ui.render', { component: 'AbovePrompt' }, ($, event, next) => {
     if (!screenshotBlocked) return next(event);
     const { Text } = $.ui.resolve(event);
-    return Text({ bold: true, color: 'yellow', children: ['⚠ VIPI — Screenshot blocked'] });
+    return Text({ bold: true, color: 'warning', children: ['⚠ VIPI — Screenshot blocked'] });
   });
 }

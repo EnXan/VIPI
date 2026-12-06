@@ -19,6 +19,9 @@ Scoped point-4 trial: [100 difficult cloud cases and OCR metrics](DECISION_CLOUD
 and the [reproducible 100-entry selection](../experiments/DECISION_CONFIDENCE_HARD_100.json).
 The trial does not rerun local inference or establish a production confidence threshold.
 
+Apple Silicon OCR backend trial: [Balanced CPU and CoreML on Apple M2](COREML_BALANCED_M2.md)
+and [per-image metrics and execution metadata](COREML_BALANCED_M2.json).
+
 ## Historical development trials
 
 These reports retain the measured protocols, results and limitations of the

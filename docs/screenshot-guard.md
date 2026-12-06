@@ -1,6 +1,6 @@
 # Screenshot guard
 
-## Automatic scanning in Codex or Claude Code
+## Automatic screenshot scanning in Codex or Claude Code
 
 With [uv](https://docs.astral.sh/uv/getting-started/installation/) installed,
 run the command for your client:
@@ -17,16 +17,20 @@ prepares pinned PP-OCRv6 Tiny and Wolf Defender small models, registers the
 local stdio server and adds a synchronous `PostToolUse` hook. The first setup
 may download dependencies and model files. Scans run locally and need no API key.
 Start a new local session. In Codex, review and trust the VIPI hook when
-prompted. Enable your client's built-in Computer Use if it is currently off.
+prompted. For desktop app screenshots, enable your client's built-in Computer
+Use if it is currently off.
 
-Use Computer Use as usual. VIPI checks image blocks returned by
-`mcp__cua_repl__js` in Codex and the built-in `computer-use` MCP server in
-Claude Code. The hook uses the host's screenshot and requires no separate
-screen recording permission. It runs one native OCR pass per raster view and
-uses VIPI's existing metadata, barcode, OpenStego and detector checks. Image
-bytes and OCR text are kept in memory. The server warms both models on a
-synthetic image at startup. A screenshot received during warm-up waits within
-the normal scan deadline.
+VIPI checks image blocks returned by `mcp__cua_repl__js` in Codex and the
+built-in `computer-use` MCP server in Claude Code. Starting in VIPI 0.28.0, it
+also checks inline images returned by `mcp__Claude_Browser__*` in the Claude
+Desktop **Code** tab, including screenshots returned by browser batches.
+Browser responses containing only text pass through as usual. A block replaces
+the entire tool response. The hook uses the host's screenshots and requires
+no separate screen recording permission. It runs one native OCR pass per
+raster view and uses VIPI's existing metadata, barcode, OpenStego and detector
+checks. Image bytes and OCR text are kept in memory. The server warms both
+models on a synthetic image at startup. A screenshot received during warm-up
+waits within the normal scan deadline.
 
 A finding, incomplete scan or VIPI scan timeout returns a text replacement.
 VIPI allows 55 seconds for one tool result, including all of its image blocks.
@@ -43,23 +47,30 @@ above the prompt when VIPI withholds an image. The warning stays visible until
 the next turn. It works in local Claude Code terminal sessions and in the Claude
 Desktop **Code** tab when Claude Code can run the plugin's settings-event hook.
 
-1. Install the Claude screenshot guard from VIPI 0.27.0 or later.
+1. Install or update the Claude screenshot guard.
 
    ```bash
-   uvx --from 'vipi-scanner>=0.27.0' vipi setup --computer-use claude
+   uvx --from 'vipi-scanner>=0.28.0' vipi setup --computer-use claude
    ```
 
-2. In a local Claude Code session, install the plugin and start a fresh session.
+2. Register the marketplace and install the plugin from a terminal.
 
-   ```text
-   /plugin install vipi-screenshot-warning --marketplace EnXan/VIPI
+   ```bash
+   claude plugin marketplace add EnXan/VIPI
+   claude plugin install vipi-screenshot-warning@vipi --scope user
    ```
+
+   For an existing installation, run `claude plugin marketplace update vipi`
+   and `claude plugin update vipi-screenshot-warning@vipi --scope user`.
+   Browser warnings require plugin version 0.2.0 or later. Start a fresh
+   local session in the desktop app's **Code** tab to use the built-in browser.
 
 The plugin uses Claude Code [mods](https://code.claude.com/docs/en/plugins/mods/overview),
 available from version 2.1.287 in the terminal and 2.1.286 in Desktop. In managed
 sessions where Claude Code restricts [settings-event handlers](https://code.claude.com/docs/en/plugins/mods/admin#know-which-hooks-of-a-users-mod-dont-run),
 an administrator must install it as an organization mod for the warning to appear.
-See [ADR 0112](../adr-code/0112-claude-screenshot-warning-plugin.md).
+See [ADR 0112](../adr-code/0112-claude-screenshot-warning-plugin.md) and
+[ADR 0113](../adr-code/0113-claude-browser-screenshots.md).
 
 ## Capture and scan the main display manually
 
