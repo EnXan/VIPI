@@ -125,6 +125,9 @@ uv run python -m research.evaluate rescore <run-id>
 The [8-bit MLX trial on Apple M2](D1_MLX_8BIT_M2.md) compares d1 with
 VIPI's FP16 runtime on frozen development text and visual decisions.
 
+The [8-bit MLX scan benchmark on Apple M2](D1_MLX_SCAN_M2.md) compares
+complete local Speed and Balanced scans with PyTorch FP16 and MLX 8-bit d1.
+
 ## Metrics
 
 - **OCR** (entries with reference text): tolerant and exact word coverage,
