@@ -59,6 +59,9 @@ a warning above the prompt when VIPI blocks a screenshot.
 Run `vipi update` to update the installed CLI, configured screenshot guards,
 and the user-installed Claude warning plugin.
 
+Run `vipi uninstall` to remove those integrations and the uv-installed CLI.
+See [what is removed](docs/screenshot-guard.md#uninstall-vipi-and-its-integrations).
+
 ### Cloud
 
 Google Cloud Vision reads the text and OpenAI's Decisions API checks it. Set

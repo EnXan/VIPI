@@ -93,7 +93,7 @@ user profile.
 
 ```bash
 vipi update
-vipi update --version 0.29.1
+vipi update --version 0.30.0
 ```
 
 The exact release pins the marketplace to the matching VIPI GitHub tag, which
@@ -103,6 +103,29 @@ an older VIPI release from before `vipi update`, use `uv tool` to upgrade the
 CLI again. The updater reports failed operations, and a rerun can finish them
 using the same version. Start fresh local sessions after updating and review
 the Codex hook if prompted.
+
+### Uninstall VIPI and its integrations
+
+Quit Codex and Claude before uninstalling so active sessions release their
+models and plugin files. Then run:
+
+```bash
+vipi uninstall
+```
+
+The command removes VIPI's user-level Codex and Claude hooks and MCP servers,
+including the documented manual `vipi-frame-guard` registrations. It removes
+the user-installed Claude warning plugin via Claude Code and removes the VIPI
+marketplace when no remaining installation uses it. It also clears the
+versioned guard runtimes, the VIPI cache and models, and named temporary files
+in the current user profile. The uv-installed CLI is removed last so it can
+still be used to retry interrupted cleanup. For a CLI installed through a
+different package manager, remove that CLI with its original installer.
+
+Saved scan runs stay in the VIPI cache's `runs` directory by default. To
+delete those runs as part of the same uninstall, run `vipi uninstall --purge-runs`.
+Outputs saved to paths you selected stay in those locations. Project and
+organization plugin installations remain under the control of their owners.
 
 ## Capture and scan the main display manually
 
