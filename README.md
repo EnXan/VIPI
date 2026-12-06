@@ -47,13 +47,17 @@ Requires Python 3.12 through 3.14 and [uv](https://docs.astral.sh/uv/getting-sta
 ### Computer Use
 
 ```bash
-uvx --from vipi-scanner vipi setup --computer-use codex
+uv tool install vipi-scanner
+vipi setup --computer-use codex
 ```
 
 For Claude Code, use `claude`. VIPI also checks inline screenshots from Claude
 Desktop's built-in browser in local Code sessions. Install the optional
 [Claude Code plugin](docs/screenshot-guard.md#show-blocks-in-claude-code) to show
 a warning above the prompt when VIPI blocks a screenshot.
+
+Run `vipi update` to update the installed CLI, configured screenshot guards,
+and the user-installed Claude warning plugin.
 
 ### Cloud
 

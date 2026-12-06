@@ -12,19 +12,19 @@ from tempfile import NamedTemporaryFile
 from .cua_hook import HOST_TIMEOUT, SERVER_NAME, TOOL_NAME, prepare_models
 
 
-def install_published_hook(client):
+def install_published_hook(client, package_version=None):
     """Provision a persistent interpreter, including when setup runs via uvx."""
     uv = which("uv")
     if uv is None:
         raise ValueError("Install uv and run setup again.")
 
-    package_version = version("vipi-scanner")
+    package_version = package_version or version("vipi-scanner")
     runtime = Path.home() / ".vipi" / "screenshot-guard" / package_version
     tools = runtime / "tools"
     package = f"vipi-scanner[ocr,detector-local,cua]=={package_version}"
     print("Preparing the local screenshot guard runtime.", flush=True)
     installed = subprocess.run(
-        [uv, "tool", "install", "--quiet", package],
+        [uv, "tool", "install", "--quiet", "--python", sys.executable, package],
         env=dict(
             os.environ, UV_TOOL_DIR=str(tools), UV_TOOL_BIN_DIR=str(runtime / "bin")
         ),
@@ -124,11 +124,15 @@ def _register_hook(config, matcher):
     groups.append({"matcher": matcher, "hooks": [handler]})
 
 
+def codex_config_path():
+    root = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex")
+    return (root / "config.toml").resolve()
+
+
 def _configure_codex():
     import tomlkit
 
-    root = Path(os.environ.get("CODEX_HOME") or Path.home() / ".codex")
-    path = (root / "config.toml").resolve()
+    path = codex_config_path()
     original = _read(path)
     config = tomlkit.parse(original or "")
     features = config.get("features", {})
@@ -139,11 +143,15 @@ def _configure_codex():
     return [(path, tomlkit.dumps(config), original)]
 
 
-def _configure_claude():
+def claude_config_paths():
     custom = os.environ.get("CLAUDE_CONFIG_DIR")
     root = Path(custom or Path.home() / ".claude")
     mcp_path = ((root if custom else Path.home()) / ".claude.json").resolve()
-    settings_path = (root / "settings.json").resolve()
+    return mcp_path, (root / "settings.json").resolve()
+
+
+def _configure_claude():
+    mcp_path, settings_path = claude_config_paths()
     mcp_original, settings_original = _read(mcp_path), _read(settings_path)
     mcp = json.loads(mcp_original or "{}")
     settings = json.loads(settings_original or "{}")

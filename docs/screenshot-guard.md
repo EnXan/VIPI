@@ -2,16 +2,26 @@
 
 ## Automatic screenshot scanning in Codex or Claude Code
 
-With [uv](https://docs.astral.sh/uv/getting-started/installation/) installed,
-run the command for your client:
+Install the VIPI CLI once with [uv](https://docs.astral.sh/uv/getting-started/installation/):
+
+```bash
+uv tool install vipi-scanner
+```
+
+Then run the setup command for each client you use:
+
+```bash
+vipi setup --computer-use codex
+vipi setup --computer-use claude
+```
+
+To run setup directly from PyPI, use `uvx`:
 
 ```bash
 uvx --from vipi-scanner vipi setup --computer-use codex
 uvx --from vipi-scanner vipi setup --computer-use claude
 ```
 
-If you already installed VIPI 0.26.0 or later, run
-`vipi setup --computer-use codex` or `vipi setup --computer-use claude`.
 Setup installs the matching PyPI package under `~/.vipi/screenshot-guard/`,
 prepares pinned PP-OCRv6 Tiny and Wolf Defender small models, registers the
 local stdio server and adds a synchronous `PostToolUse` hook. The first setup
@@ -50,7 +60,7 @@ Desktop **Code** tab when Claude Code can run the plugin's settings-event hook.
 1. Install or update the Claude screenshot guard.
 
    ```bash
-   uvx --from 'vipi-scanner>=0.28.0' vipi setup --computer-use claude
+   vipi setup --computer-use claude
    ```
 
 2. Register the marketplace and install the plugin from a terminal.
@@ -71,6 +81,28 @@ sessions where Claude Code restricts [settings-event handlers](https://code.clau
 an administrator must install it as an organization mod for the warning to appear.
 See [ADR 0112](../adr-code/0112-claude-screenshot-warning-plugin.md) and
 [ADR 0113](../adr-code/0113-claude-browser-screenshots.md).
+
+### Update VIPI and its integrations
+
+Starting with VIPI 0.29.0, run `vipi update` from a CLI installed with
+`uv tool install vipi-scanner`. On an earlier version, run
+`uv tool upgrade vipi-scanner` first. The update refreshes the configured Codex
+and Claude screenshot guards and the user-installed warning plugin from the
+`EnXan/VIPI` marketplace. It updates installed integrations in the current
+user profile.
+
+```bash
+vipi update
+vipi update --version 0.29.0
+```
+
+The exact release pins the marketplace to the matching VIPI GitHub tag, which
+defines the companion plugin version. Running `vipi update` again follows the
+latest stable VIPI package and the default marketplace branch. If you select
+an older VIPI release from before `vipi update`, use `uv tool` to upgrade the
+CLI again. The updater reports failed operations, and a rerun can finish them
+using the same version. Start fresh local sessions after updating and review
+the Codex hook if prompted.
 
 ## Capture and scan the main display manually
 
