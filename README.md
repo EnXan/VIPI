@@ -46,21 +46,59 @@ Requires Python 3.12 through 3.14 and [uv](https://docs.astral.sh/uv/getting-sta
 
 ### Computer Use
 
+#### Install the screenshot guard
+
+Install the VIPI CLI once, then set up each client you use. Setup downloads
+the models and registers the local screenshot guard.
+
 ```bash
 uv tool install vipi-scanner
+```
+
+**Codex**
+
+```bash
 vipi setup --computer-use codex
 ```
 
-For Claude Code, use `claude`. VIPI also checks inline screenshots from Claude
-Desktop's built-in browser in local Code sessions. Install the optional
-[Claude Code plugin](docs/screenshot-guard.md#show-blocks-in-claude-code) to show
-a warning above the prompt when VIPI blocks a screenshot.
+Start a new local session and review and trust the VIPI hook when prompted.
 
-Run `vipi update` to update the installed CLI, configured screenshot guards,
-and the user-installed Claude warning plugin.
+**Claude Code**
 
-Run `vipi uninstall` to remove those integrations and the uv-installed CLI.
-See [what is removed](docs/screenshot-guard.md#uninstall-vipi-and-its-integrations).
+```bash
+vipi setup --computer-use claude
+claude plugin marketplace add EnXan/VIPI
+claude plugin install vipi-screenshot-warning@vipi --scope user
+```
+
+Restart Claude Desktop and start a local session in the **Code** tab. VIPI
+checks Computer Use and built-in browser screenshots. The optional plugin shows
+**⚠ VIPI — Screenshot blocked** above the input. [Screenshot guard details](docs/screenshot-guard.md)
+
+#### Update
+
+```bash
+vipi update
+```
+
+This updates the uv-installed CLI, configured screenshot guards, and the
+user-installed Claude warning plugin. Use `vipi update --version 0.30.0` to
+select a release and its matching plugin. For older unpinned uv installations,
+run `uv tool upgrade vipi-scanner` once to get the `update` command. Restart the
+clients after updating.
+
+#### Uninstall
+
+Quit Codex and Claude, then run:
+
+```bash
+vipi uninstall
+```
+
+Uninstall removes the uv-installed CLI, VIPI hooks and MCP entries, guard
+runtimes, the user-installed Claude plugin, models, and identifiable temporary
+files. Use `vipi uninstall --purge-runs` to also delete stored scan runs.
+Exported files stay where you saved them. [Uninstall scope](docs/screenshot-guard.md#uninstall-vipi-and-its-integrations)
 
 ### Cloud
 
