@@ -6,6 +6,7 @@ from concurrent.futures import ThreadPoolExecutor
 from io import BytesIO
 import json
 import logging
+from pathlib import Path
 from threading import Lock
 from time import perf_counter
 from uuid import uuid4
@@ -15,6 +16,7 @@ from .results import OcrResult
 
 SERVER_NAME = "vipi-screenshot-hook"
 TOOL_NAME = "inspect_screenshot"
+LOCAL_IMAGE_TOOL = "inspect_local_image"
 CLAUDE_BLOCK_MARKER = "vipi/screenshotBlocked"
 HOST_TIMEOUT = 60
 SCAN_TIMEOUT = HOST_TIMEOUT - 5
@@ -129,6 +131,12 @@ def image_bytes(block):
     return base64.b64decode(data, validate=True)
 
 
+def local_image_bytes(path):
+    if not path.is_file():
+        raise ValueError("An image must be a regular file.")
+    return path.read_bytes()
+
+
 class ScreenshotGuard:
     def __init__(self, scan, timeout, *, warm_up=None):
         self.scan = scan
@@ -139,22 +147,20 @@ class ScreenshotGuard:
         if warm_up is not None:
             self.executor.submit(warm_up)
 
-    def inspect(self, blocks):
-        if not blocks:
-            return None
+    def inspect(self, frames):
         with self.lock:
             if self.active is not None and not self.active.done():
                 return "VIPI is still scanning a previous screenshot. Image withheld."
-            job = self.active = self.executor.submit(self._scan, blocks)
+            job = self.active = self.executor.submit(self._scan, frames)
         try:
             return job.result(timeout=self.timeout)
         except TimeoutError:
             return "VIPI scan timed out. Image withheld."
 
-    def _scan(self, blocks):
+    def _scan(self, frames):
         try:
-            for block in blocks:
-                result = self.scan(image_bytes(block)).detection
+            for frame in frames:
+                result = self.scan(frame).detection
                 if result.verdict == "injection_detected":
                     return "VIPI detected a prompt injection. Image withheld."
                 if result.errors or result.verdict != "no_injection_detected":
@@ -177,7 +183,8 @@ def build_hook_server(client, *, scan=None, timeout=SCAN_TIMEOUT):
     @server.tool(structured_output=False)
     def inspect_screenshot(tool_response: dict | list | str | None) -> str:
         """Scan inline images in a tool response and return a hook decision."""
-        reason = guard.inspect(image_blocks(tool_response))
+        blocks = image_blocks(tool_response)
+        reason = guard.inspect(map(image_bytes, blocks)) if blocks else None
         if reason is None:
             return "{}"
         if client == "codex":
@@ -196,6 +203,32 @@ def build_hook_server(client, *, scan=None, timeout=SCAN_TIMEOUT):
                 }
             }
         )
+
+    if client == "codex":
+
+        @server.tool(structured_output=False)
+        def inspect_local_image(tool_input: dict | None, cwd: str | None) -> str:
+            """Scan a local Codex view_image request before it opens the file."""
+            arguments = tool_input or {}
+            path = arguments.get("path")
+            reason = "VIPI could not resolve the local image path. Image withheld."
+            if arguments.get("environment_id") not in (None, "local"):
+                reason = "VIPI cannot check an image in a remote environment. Image withheld."
+            elif isinstance(path, str) and path:
+                image_path = Path(cwd or "") / path
+                if image_path.is_absolute():
+                    reason = guard.inspect(map(local_image_bytes, (image_path,)))
+            if reason is None:
+                return "{}"
+            return json.dumps(
+                {
+                    "hookSpecificOutput": {
+                        "hookEventName": "PreToolUse",
+                        "permissionDecision": "deny",
+                        "permissionDecisionReason": reason,
+                    },
+                }
+            )
 
     return server
 
@@ -220,7 +253,7 @@ def main(argv=None):
         parser.exit(1, f"VIPI installation failed: {error}\n")
     print(f"Installed {SERVER_NAME}. Start a new local {args.client} session.")
     if args.client == "codex":
-        print("In Codex, review and trust the VIPI PostToolUse hook.")
+        print("In Codex, review and trust the VIPI PreToolUse and PostToolUse hooks.")
 
 
 if __name__ == "__main__":

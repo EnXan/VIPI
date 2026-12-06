@@ -11,7 +11,7 @@ from tempfile import gettempdir
 import tomlkit
 
 from .config import cache_directory
-from .cua_hook import SERVER_NAME, TOOL_NAME
+from .cua_hook import LOCAL_IMAGE_TOOL, SERVER_NAME, TOOL_NAME
 from .cua_install import (
     CONFIG_TEMP_PREFIX,
     _read,
@@ -59,7 +59,16 @@ def _remove_servers(servers, client, caches):
 def _remove_hooks(config, servers):
     if SERVER_NAME in servers:
         return False
-    groups = config.get("hooks", {}).get("PostToolUse", [])
+    hooks = config.get("hooks", {})
+    changed = _remove_hook(hooks, "PreToolUse", LOCAL_IMAGE_TOOL)
+    changed |= _remove_hook(hooks, "PostToolUse", TOOL_NAME)
+    if changed and not hooks:
+        del config["hooks"]
+    return changed
+
+
+def _remove_hook(hooks, event, tool):
+    groups = hooks.get(event, [])
     changed = False
     for index in reversed(range(len(groups))):
         handlers = groups[index].get("hooks", [])
@@ -69,7 +78,7 @@ def _remove_hooks(config, servers):
             if (
                 handler.get("type") == "mcp_tool"
                 and handler.get("server") == SERVER_NAME
-                and handler.get("tool") == TOOL_NAME
+                and handler.get("tool") == tool
             ):
                 del handlers[number]
                 removed = True
@@ -77,10 +86,7 @@ def _remove_hooks(config, servers):
             del groups[index]
         changed |= removed
     if changed and not groups:
-        hooks = config["hooks"]
-        del hooks["PostToolUse"]
-        if not hooks:
-            del config["hooks"]
+        del hooks[event]
     return changed
 
 

@@ -54,6 +54,12 @@ command = "my-command"
 type = "mcp_tool"
 server = "vipi-screenshot-hook"
 tool = "inspect_screenshot"
+[[hooks.PreToolUse]]
+matcher = "^view_image$"
+[[hooks.PreToolUse.hooks]]
+type = "mcp_tool"
+server = "vipi-screenshot-hook"
+tool = "inspect_local_image"
 ''',
     )
     claude = write(

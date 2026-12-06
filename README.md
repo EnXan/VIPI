@@ -61,7 +61,8 @@ uv tool install vipi-scanner
 vipi setup --computer-use codex
 ```
 
-Start a new local session and review and trust the VIPI hook when prompted.
+Start a new local session and review and trust the VIPI hooks when prompted.
+VIPI checks Computer Use screenshots and local files opened with `view_image`.
 
 **Claude Code**
 
@@ -82,7 +83,7 @@ vipi update
 ```
 
 This updates the uv-installed CLI, configured screenshot guards, and the
-user-installed Claude warning plugin. Use `vipi update --version 0.30.0` to
+user-installed Claude warning plugin. Use `vipi update --version 0.30.1` to
 select a release and its matching plugin. For older unpinned uv installations,
 run `uv tool upgrade vipi-scanner` once to get the `update` command. Restart the
 clients after updating.
