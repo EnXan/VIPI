@@ -26,13 +26,22 @@ Setup installs the matching PyPI package under `~/.vipi/screenshot-guard/`,
 prepares pinned PP-OCRv6 Tiny and Wolf Defender small models, registers the
 local stdio server and adds a synchronous `PostToolUse` hook. The first setup
 may download dependencies and model files. Scans run locally and need no API key.
-Start a new local session. In Codex, review and trust the VIPI hook when
+Start a new local session. In Codex, review and trust the VIPI hooks when
 prompted. For desktop app screenshots, enable your client's built-in Computer
 Use if it is currently off.
 
 VIPI checks image blocks returned by `mcp__cua_repl__js` in Codex and the
-built-in `computer-use` MCP server in Claude Code. Starting in VIPI 0.28.0, it
-also checks inline images returned by `mcp__Claude_Browser__*` in the Claude
+built-in `computer-use` MCP server in Claude Code. In local Codex sessions,
+VIPI 0.30.1 adds a `PreToolUse` hook for `view_image`. Codex does not expose
+this native tool's image bytes to `PostToolUse`, so VIPI scans the local path
+before Codex opens it. Relative paths resolve against the session working
+directory. The hook denies requests that explicitly target a remote environment.
+A block prevents the tool call. This check covers the local file at scan time.
+Codex opens the path again on allow, so it assumes the file stays unchanged
+through the tool call.
+
+Starting in VIPI 0.28.0, the guard also checks inline images returned by
+`mcp__Claude_Browser__*` in the Claude
 Desktop **Code** tab, including screenshots returned by browser batches.
 Browser responses containing only text pass through as usual. A block replaces
 the entire tool response. The hook uses the host's screenshots and requires
@@ -93,7 +102,7 @@ user profile.
 
 ```bash
 vipi update
-vipi update --version 0.30.0
+vipi update --version 0.30.1
 ```
 
 The exact release pins the marketplace to the matching VIPI GitHub tag, which

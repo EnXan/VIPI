@@ -30,11 +30,68 @@ def detection(verdict, errors=()):
     return SimpleNamespace(detection=SimpleNamespace(verdict=verdict, errors=errors))
 
 
-async def invoke(client, payload):
-    result = await client.call_tool(TOOL_NAME, {"tool_response": payload})
+async def invoke_tool(client, tool, arguments):
+    result = await client.call_tool(tool, arguments)
     assert not result.is_error
     assert len(result.content) == 1 and result.content[0].type == "text"
     return json.loads(result.content[0].text)
+
+
+async def invoke(client, payload):
+    return await invoke_tool(client, TOOL_NAME, {"tool_response": payload})
+
+
+@pytest.mark.parametrize(
+    "name, environment, reason",
+    [
+        ("clean.png", "local", None),
+        ("unsafe.png", None, "VIPI detected a prompt injection. Image withheld."),
+        ("missing.png", None, "VIPI could not scan the image. Image withheld."),
+        (
+            "clean.png",
+            "remote",
+            "VIPI cannot check an image in a remote environment. Image withheld.",
+        ),
+    ],
+)
+def test_codex_local_image_hook_checks_the_requested_file(
+    tmp_path, name, environment, reason
+):
+    from mcp import Client
+
+    (tmp_path / "clean.png").write_bytes(b"clean frame")
+    (tmp_path / "unsafe.png").write_bytes(b"flagged frame")
+
+    def scan(frame):
+        return detection(
+            {
+                b"clean frame": "no_injection_detected",
+                b"flagged frame": "injection_detected",
+            }[frame]
+        )
+
+    async def check():
+        async with Client(build_hook_server("codex", scan=scan)) as client:
+            return await invoke_tool(
+                client,
+                "inspect_local_image",
+                {
+                    "tool_input": {"path": name, "environment_id": environment},
+                    "cwd": str(tmp_path),
+                },
+            )
+
+    result = anyio.run(check)
+    if reason is None:
+        assert result == {}
+    else:
+        assert result == {
+            "hookSpecificOutput": {
+                "hookEventName": "PreToolUse",
+                "permissionDecision": "deny",
+                "permissionDecisionReason": reason,
+            }
+        }
 
 
 @pytest.mark.parametrize("host", ["codex", "claude"])
@@ -227,6 +284,8 @@ def test_install_is_idempotent_and_preserves_other_settings(
             '# keep this comment\n[mcp_servers.existing]\ncommand = "existing"\n'
             '[[hooks.PostToolUse]]\nmatcher = "^Bash$"\n'
             '[[hooks.PostToolUse.hooks]]\ntype = "command"\ncommand = "existing"\n'
+            '[[hooks.PreToolUse]]\nmatcher = "^Bash$"\n'
+            '[[hooks.PreToolUse.hooks]]\ntype = "command"\ncommand = "existing-pre"\n'
         )
         parse = tomllib.loads
         key = "mcp_servers"
@@ -260,3 +319,16 @@ def test_install_is_idempotent_and_preserves_other_settings(
         assert len(group["hooks"]) == 1
         assert group["hooks"][0]["input"] == {"tool_response": "${tool_response}"}
         assert group["hooks"][0]["timeout"] == HOST_TIMEOUT
+    installed_hooks = parse(installed[0])["hooks"]
+    if host == "codex":
+        [existing, group] = installed_hooks["PreToolUse"]
+        assert existing == {
+            "matcher": "^Bash$",
+            "hooks": [{"type": "command", "command": "existing-pre"}],
+        }
+        assert group["matcher"] == "^view_image$"
+        [handler] = group["hooks"]
+        assert handler["tool"] == "inspect_local_image"
+        assert handler["input"] == {"tool_input": "${tool_input}", "cwd": "${cwd}"}
+    else:
+        assert "PreToolUse" not in installed_hooks

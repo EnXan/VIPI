@@ -9,7 +9,13 @@ import subprocess
 import sys
 from tempfile import NamedTemporaryFile
 
-from .cua_hook import HOST_TIMEOUT, SERVER_NAME, TOOL_NAME, prepare_models
+from .cua_hook import (
+    HOST_TIMEOUT,
+    LOCAL_IMAGE_TOOL,
+    SERVER_NAME,
+    TOOL_NAME,
+    prepare_models,
+)
 
 CONFIG_TEMP_PREFIX = ".vipi-config-"
 
@@ -112,13 +118,17 @@ def _register_server(servers, client):
         raise ValueError(f"The MCP server name {SERVER_NAME!r} is already in use.")
 
 
-def _register_hook(config, matcher):
-    groups = config.setdefault("hooks", {}).setdefault("PostToolUse", [])
+def _register_hook(
+    config, matcher, *, event="PostToolUse", tool=TOOL_NAME, arguments=None
+):
+    groups = config.setdefault("hooks", {}).setdefault(event, [])
     handler = {
         "type": "mcp_tool",
         "server": SERVER_NAME,
-        "tool": TOOL_NAME,
-        "input": {"tool_response": "${tool_response}"},
+        "tool": tool,
+        "input": {"tool_response": "${tool_response}"}
+        if arguments is None
+        else arguments,
         "timeout": HOST_TIMEOUT,
         "statusMessage": "Checking screenshot with VIPI",
     }
@@ -127,7 +137,7 @@ def _register_hook(config, matcher):
             for existing in group.get("hooks", []):
                 if (
                     existing.get("server") == SERVER_NAME
-                    and existing.get("tool") == TOOL_NAME
+                    and existing.get("tool") == tool
                 ):
                     existing.update(handler)
                     return
@@ -150,6 +160,13 @@ def _configure_codex():
         raise ValueError("Codex hooks are disabled in config.toml.")
     _register_server(config.setdefault("mcp_servers", {}), "codex")
     _register_hook(config, "^mcp__cua_repl__js$")
+    _register_hook(
+        config,
+        "^view_image$",
+        event="PreToolUse",
+        tool=LOCAL_IMAGE_TOOL,
+        arguments={"tool_input": "${tool_input}", "cwd": "${cwd}"},
+    )
     return [(path, tomlkit.dumps(config), original)]
 
 
