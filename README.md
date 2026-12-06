@@ -47,7 +47,8 @@ Requires Python 3.12 through 3.14 and [uv](https://docs.astral.sh/uv/getting-sta
 ### Computer Use
 
 ```bash
-uvx --from vipi-scanner vipi setup --computer-use codex
+uv tool install vipi-scanner
+vipi setup --computer-use codex
 ```
 
 For Claude Code, use `claude`. VIPI also checks inline screenshots from Claude

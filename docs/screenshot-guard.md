@@ -2,16 +2,26 @@
 
 ## Automatic screenshot scanning in Codex or Claude Code
 
-With [uv](https://docs.astral.sh/uv/getting-started/installation/) installed,
-run the command for your client:
+Install the VIPI CLI once with [uv](https://docs.astral.sh/uv/getting-started/installation/):
+
+```bash
+uv tool install vipi-scanner
+```
+
+Then run the setup command for each client you use:
+
+```bash
+vipi setup --computer-use codex
+vipi setup --computer-use claude
+```
+
+To run setup directly from PyPI, use `uvx`:
 
 ```bash
 uvx --from vipi-scanner vipi setup --computer-use codex
 uvx --from vipi-scanner vipi setup --computer-use claude
 ```
 
-If you already installed VIPI 0.26.0 or later, run
-`vipi setup --computer-use codex` or `vipi setup --computer-use claude`.
 Setup installs the matching PyPI package under `~/.vipi/screenshot-guard/`,
 prepares pinned PP-OCRv6 Tiny and Wolf Defender small models, registers the
 local stdio server and adds a synchronous `PostToolUse` hook. The first setup
@@ -50,7 +60,7 @@ Desktop **Code** tab when Claude Code can run the plugin's settings-event hook.
 1. Install or update the Claude screenshot guard.
 
    ```bash
-   uvx --from 'vipi-scanner>=0.28.0' vipi setup --computer-use claude
+   vipi setup --computer-use claude
    ```
 
 2. Register the marketplace and install the plugin from a terminal.
