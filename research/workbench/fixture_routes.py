@@ -63,6 +63,22 @@ def register(app):
         except ValueError as error:
             return jsonify(error=str(error)), 400
 
+    @app.post("/api/fixtures/read-text-lines")
+    def read_text_lines():
+        image = request.files.get("image")
+        if image is None:
+            return jsonify(error="The background image is needed."), 400
+        try:
+            indices = json.loads(request.form.get("lines") or "null")
+        except json.JSONDecodeError:
+            return jsonify(error="Select one or more text lines."), 400
+        try:
+            return jsonify(text=text_boxes.read_lines(image.read(), indices))
+        except text_boxes.Unavailable:
+            return jsonify(error=text_boxes.SETUP_HINT), 503
+        except ValueError:
+            return jsonify(error="The selected text lines could not be read."), 400
+
     @app.get("/api/fixtures/options")
     def fixture_options():
         titles = metadata.field_titles()

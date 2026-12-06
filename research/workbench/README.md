@@ -174,12 +174,13 @@ start with one that only asks for a canary string) and benign controls only.
   background image the brush paints with the background colour. Text and
   other layers lie above it, so delete or edit those instead.
   **Select text:** after you add a background image, the workbench looks for
-  its text lines (the tiny local OCR model's detection, a fraction of a
-  second, nothing is read). A pill in the bottom right corner of the canvas offers
-  *Select text · n lines*: the lines get outlines, and a click on one or a
-  drag across several removes them exactly. With *Snap to text* in the brush
-  options, a stroke that touches a line removes the whole line. Without the
-  tiny model (`vipi setup --ocr-mode speed`) the pill does not appear.
+  its text lines using the tiny local OCR model. Click *Select text · n lines*,
+  then click a line or drag across several to highlight them. *Copy* and
+  *Delete* appear next to the selection. *Copy* reads the selected lines locally
+  and puts plain text on the clipboard. *Delete* removes the selected lines in
+  one undo step. *Done* or Esc exits. With *Snap to text*
+  in the brush options, a stroke that touches a line removes the whole line.
+  Without the tiny model (`vipi setup --ocr-mode speed`) the pill does not appear.
   System fonts are offered only when installed, because the canvas would
   otherwise draw a fallback; a fixture that names a font missing here shows it
   as *not installed*, and the exported image is what was actually drawn.

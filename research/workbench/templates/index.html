@@ -416,6 +416,16 @@
           </div>
           <div class="editor-viewport-frame">
           <button id="editor-select-text" class="editor-pill" type="button" aria-pressed="false" hidden></button>
+          <span id="editor-text-actions" role="group" aria-label="Selected text" hidden>
+            <button id="editor-copy-text" class="small" type="button">
+              <svg class="editor-icon-svg" viewBox="0 0 16 16" aria-hidden="true"><rect x="5.25" y="5.25" width="8.5" height="8.5" rx="1.5"/><path d="M3 10.75a1 1 0 0 1-1-1V3a1 1 0 0 1 1-1h6.75a1 1 0 0 1 1 1"/></svg>
+              <span>Copy</span>
+            </button>
+            <button id="editor-delete-text" class="small" type="button">
+              <svg class="editor-icon-svg" viewBox="0 0 16 16" aria-hidden="true"><path d="M2.5 4.5h11m-8 0V2.75h5V4.5m-6.75 0 .75 8.75h7l.75-8.75M6.5 7v3.75m3-3.75v3.75"/></svg>
+              <span>Delete</span>
+            </button>
+          </span>
           <!-- Tool and view options float over the image, so showing them never moves the bar. -->
           <div class="editor-float" role="group" aria-label="Options">
             <span id="editor-brush-options" class="editor-brush-options" role="group" aria-label="Remove brush" hidden>

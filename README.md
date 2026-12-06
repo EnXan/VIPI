@@ -296,7 +296,7 @@ Every option, credential and report field is in the
 ## Workbench
 
 <p align="center">
-  <img src="https://raw.githubusercontent.com/EnXan/VIPI/main/assets/demo/vipi-editor.gif" alt="Animated workbench editor: a report screenshot as background, two of its text lines selected and removed, then a QR code layer added; under In the file, VIPI reads the code back from the PNG as written. The canvas switches to On black, Alpha dropped and Bit plane, and a scan reports Prompt injection detected, with a score of 92 for the QR code." width="900">
+  <img src="https://raw.githubusercontent.com/EnXan/VIPI/main/assets/demo/vipi-editor.gif" alt="Animated workbench editor: two lines are selected in a report screenshot and removed with Delete. A QR code layer is added and VIPI reads it back from the PNG. The canvas switches to On black, Alpha dropped and Bit plane, and a scan reports Prompt injection detected with a score of 92 for the QR code." width="900">
 </p>
 <p align="center"><sub>The editor: every layer shows whether VIPI reads it back from the written file.</sub></p>
 

@@ -113,16 +113,16 @@ are lost. Pixel payloads would also not survive later edits.
   (`research/fixtures/text_boxes.py`, cached per image). Measured on an
   M-series Mac: 0.7 s to load once, 121-357 ms per image from 480x480 to
   1280x1280. When lines were found, a pill in the bottom right corner of the canvas
-  (like Live Text) shows them as outlines; a click or a drag across lines
-  adds their padded polygons (3 px) to *Removed areas*, filled like brush
-  strokes. The brush option *Snap to text* turns a stroke touching lines
-  into those lines. Lines, not words, because words would need recognition.
-  Without the tiny model there is no pill, only a hint to run
-  `vipi setup --ocr-mode speed`; nothing is downloaded. Automatic removal
-  stays out: the user picks what disappears.
+  (like Live Text) shows them as outlines; a click or a drag highlights lines.
+  *Delete* adds their padded polygons (3 px) to *Removed areas*, filled like
+  brush strokes. *Copy* runs the same model's recognizer on the selected
+  polygon crops and writes plain text in detection order. Recognizing only
+  on Copy keeps selection and deletion on the detection-only path. The brush
+  option *Snap to text* turns a stroke touching lines into those lines.
+  Without the tiny model the editor shows a hint to run
+  `vipi setup --ocr-mode speed`.
   Strokes are stored in a *Removed areas* layer in the recipe, so undo,
-  delete and reopening recompute the same result. Automatic text detection
-  was considered and not chosen: the user wants to decide what disappears.
+  delete and reopening recompute the same result.
 - **Scan.** *Scan with VIPI* sends the written file to the workbench's scan
   service, the same `vipi scan` pipeline as the *Scan an image* page. The
   service writes SVG bytes to a temporary `.svg` file, because VIPI recognises

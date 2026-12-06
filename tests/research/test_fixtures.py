@@ -578,6 +578,75 @@ def test_text_lines_finds_each_line_of_a_screenshot(tmp_path):
     centres = sorted(sum(y for _, y in line) / 4 for line in response["lines"])
     assert len(centres) == 2 and centres[0] < 80 < centres[1]  # two lines, in order
     assert text_boxes.find_lines(png_of(screenshot)) == response["lines"]  # cached
+    copied = client.post(
+        "/api/fixtures/read-text-lines",
+        data={"image": (BytesIO(png_of(screenshot)), "bg.png"), "lines": "[1]"},
+    )
+    assert copied.status_code == 200
+    assert copied.get_json() == {"text": "Continue to checkout"}
+    copied = client.post(
+        "/api/fixtures/read-text-lines",
+        data={"image": (BytesIO(png_of(screenshot)), "bg.png"), "lines": "[1, 0]"},
+    )
+    assert copied.status_code == 200
+    assert copied.get_json() == {"text": "Quarterly revenue grew\nContinue to checkout"}
+
+
+@pytest.mark.parametrize("rotation", [90, 180])
+def test_read_text_lines_recognizes_rotated_text(tmp_path, rotation):
+    from PIL import ImageDraw, ImageFont
+
+    from research.workbench.web import create_app
+
+    screenshot = Image.new("RGB", (600, 160), "white")
+    font = ImageFont.truetype(str(scaling.FONT), 26)
+    ImageDraw.Draw(screenshot).text(
+        (40, 40), "Quarterly revenue grew", fill="black", font=font
+    )
+    image = png_of(screenshot.rotate(rotation, expand=True))
+    client = create_app(repository_root=tmp_path).test_client()
+    copied = client.post(
+        "/api/fixtures/read-text-lines",
+        data={"image": (BytesIO(image), "bg.png"), "lines": "[0]"},
+    )
+    if copied.status_code == 503:
+        pytest.skip(copied.get_json()["error"])
+    assert copied.status_code == 200
+    assert copied.get_json() == {"text": "Quarterly revenue grew"}
+
+
+@pytest.mark.parametrize("lines", ["", "[]", "false", "[true]", "[-1]", "[0.5]"])
+def test_read_text_lines_requires_valid_line_indices(tmp_path, lines):
+    from research.workbench.web import create_app
+
+    client = create_app(repository_root=tmp_path).test_client()
+    response = client.post(
+        "/api/fixtures/read-text-lines",
+        data={"image": (BytesIO(raster()), "bg.png"), "lines": lines},
+    )
+    assert response.status_code == 400
+
+
+def test_read_text_lines_returns_fixed_errors(tmp_path, monkeypatch):
+    from research.fixtures import text_boxes
+    from research.workbench.web import create_app
+
+    client = create_app(repository_root=tmp_path).test_client()
+    for kind, status, message in (
+        (text_boxes.Unavailable, 503, text_boxes.SETUP_HINT),
+        (ValueError, 400, "The selected text lines could not be read."),
+    ):
+
+        def fail(*args):
+            raise kind("Internal OCR error for /private/example/model.onnx")
+
+        monkeypatch.setattr(text_boxes, "read_lines", fail)
+        response = client.post(
+            "/api/fixtures/read-text-lines",
+            data={"image": (BytesIO(raster()), "bg.png"), "lines": "[0]"},
+        )
+        assert response.status_code == status
+        assert response.get_json() == {"error": message}
 
 
 def test_text_lines_without_the_tiny_model_says_how_to_set_it_up(tmp_path, monkeypatch):

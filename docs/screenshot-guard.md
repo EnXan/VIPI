@@ -93,7 +93,7 @@ user profile.
 
 ```bash
 vipi update
-vipi update --version 0.29.0
+vipi update --version 0.29.1
 ```
 
 The exact release pins the marketplace to the matching VIPI GitHub tag, which
