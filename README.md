@@ -56,6 +56,9 @@ Desktop's built-in browser in local Code sessions. Install the optional
 [Claude Code plugin](docs/screenshot-guard.md#show-blocks-in-claude-code) to show
 a warning above the prompt when VIPI blocks a screenshot.
 
+Run `vipi update` to update the installed CLI, configured screenshot guards,
+and the user-installed Claude warning plugin.
+
 ### Cloud
 
 Google Cloud Vision reads the text and OpenAI's Decisions API checks it. Set

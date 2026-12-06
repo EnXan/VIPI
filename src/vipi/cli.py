@@ -178,6 +178,12 @@ def build_parser():
         prog="vipi", description="Scan images for visual prompt injections."
     )
     commands = parser.add_subparsers(dest="command", required=True)
+    update = commands.add_parser(
+        "update", help="Update VIPI, configured guards, and the Claude warning plugin"
+    )
+    update.add_argument(
+        "--version", default="latest", help="VIPI release version (default: latest)"
+    )
     prepare = commands.add_parser(
         "setup", help="Prepare local models or install a Computer Use hook"
     )
@@ -293,7 +299,11 @@ def build_parser():
 def main(argv=None):
     parser = build_parser()
     args = parser.parse_args(argv)
-    if args.ocr_execution_mode == "cloud" and args.ocr_mode is not None:
+    if (
+        args.command != "update"
+        and args.ocr_execution_mode == "cloud"
+        and args.ocr_mode is not None
+    ):
         parser.error(
             "--ocr-mode selects a local profile; use --ocr-provider with --modus cloud."
         )
@@ -305,6 +315,12 @@ def main(argv=None):
     print_brand(console)
 
     try:
+        if args.command == "update":
+            from .update import update_installation
+
+            update_installation(args.version)
+            return 0
+
         if args.command == "setup" and args.computer_use:
             from .cua_install import install_published_hook
 

@@ -1,6 +1,6 @@
 # VIPI CLI
 
-The public commands are `vipi setup` and `vipi scan` (`python -m vipi`
+The public commands are `vipi setup`, `vipi scan`, and `vipi update` (`python -m vipi`
 provides the same interface). Use Python 3.12 through 3.14 and uv.
 For installation, see the [README](../README.md#quick-start); for the exact
 model-to-purpose mapping, see [models and hardware](models.md). From a checkout:
@@ -24,6 +24,14 @@ credentials are checked when scanning. Scanning never downloads models.
 `vipi scan PATH [PATH ...]` scans static PNG/JPEG/WebP files and directories
 recursively. With `--diff` and no paths, it scans the current directory's scope.
 Without `--diff`, at least one path is required.
+
+`vipi update [--version VERSION]` updates a PyPI installation managed by uv,
+its configured screenshot guards, and the user-installed Claude warning plugin.
+See [Updates](screenshot-guard.md#update-vipi-and-its-integrations) for examples.
+
+| Update-only option | Meaning and default |
+| --- | --- |
+| `--version VERSION` | Default `latest` selects the latest stable VIPI package and refreshes the Claude plugin from the VIPI marketplace. An exact release version selects that VIPI package and the Claude plugin from its matching release tag. |
 
 | Shared setup/scan option | Meaning and default |
 | --- | --- |

@@ -82,6 +82,28 @@ an administrator must install it as an organization mod for the warning to appea
 See [ADR 0112](../adr-code/0112-claude-screenshot-warning-plugin.md) and
 [ADR 0113](../adr-code/0113-claude-browser-screenshots.md).
 
+### Update VIPI and its integrations
+
+Starting with VIPI 0.29.0, run `vipi update` from a CLI installed with
+`uv tool install vipi-scanner`. On an earlier version, run
+`uv tool upgrade vipi-scanner` first. The update refreshes the configured Codex
+and Claude screenshot guards and the user-installed warning plugin from the
+`EnXan/VIPI` marketplace. It updates installed integrations in the current
+user profile.
+
+```bash
+vipi update
+vipi update --version 0.29.0
+```
+
+The exact release pins the marketplace to the matching VIPI GitHub tag, which
+defines the companion plugin version. Running `vipi update` again follows the
+latest stable VIPI package and the default marketplace branch. If you select
+an older VIPI release from before `vipi update`, use `uv tool` to upgrade the
+CLI again. The updater reports failed operations, and a rerun can finish them
+using the same version. Start fresh local sessions after updating and review
+the Codex hook if prompted.
+
 ## Capture and scan the main display manually
 
 The local MCP tool `guarded_screenshot` captures the main display and runs
