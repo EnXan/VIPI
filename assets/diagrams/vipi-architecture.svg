@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 440" role="img" aria-labelledby="title desc">
   <title id="title">VIPI package boundaries</title>
-  <desc id="desc">The product package passes files from the command line through input selection, the scanner, OCR, detection and reporting. Cloud detection can also receive the input raster directly. Research tools import the product package.</desc>
+  <desc id="desc">CLI files, captured MCP screenshots and screenshots from host hooks use the shared scanner. Host hooks cover Computer Use and the built-in browser in Claude Desktop Code. The CLI returns a report and exit code. The manual MCP tool returns the PNG or a text status. The host hook is set up from PyPI, warms its models at startup and returns a delivery decision. Cloud detection can also receive the input raster directly. Research tools import the product package.</desc>
   <defs>
     <style>
       .bg { fill: #FFFFFF; stroke: rgba(11,12,16,.12); }
@@ -90,8 +90,15 @@
   <path class="dash" d="M443 181V196H779V190"/>
   <path class="head" d="M779 181l-5 9h10z"/>
   <text class="mono" x="610" y="212" text-anchor="middle">CLOUD WHOLE-IMAGE EVIDENCE</text>
-  <text class="step" x="33" y="214">SHARED BY ALL</text>
-  <text class="mono" x="33" y="236">CONFIG · MODEL_SETUP · RESULTS · STORAGE · LOCAL_DECISIONS</text>
+  <rect class="card" x="33.5" y="196.5" width="314" height="58" rx="4"/>
+  <text class="step" x="49" y="216">VIPI.CUA · VIPI.CUA_HOOK</text>
+  <text class="mono" x="204" y="216">SETUP FROM PYPI</text>
+  <text class="title" x="49" y="239">Screenshot guard</text>
+  <text class="mono" x="204" y="239">DESKTOP · BROWSER</text>
+  <path class="wire" d="M348 225H407V189"/>
+  <path class="head" d="M407 181l-5 9h10z"/>
+  <text class="step" x="441" y="236">SHARED BY ALL</text>
+  <text class="mono" x="441" y="252">CONFIG · MODEL_SETUP · RESULTS · STORAGE · LOCAL_DECISIONS</text>
   <rect class="group" x="12.5" y="310.5" width="1016" height="118" rx="6"/>
   <text class="step" x="28" y="332">RESEARCH · research/ · NOT IN THE WHEEL</text>
   <rect class="card" x="33.5" y="342.5" width="180" height="72" rx="4"/>
