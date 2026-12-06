@@ -1,0 +1,126 @@
+# Screenshot guard
+
+## Automatic screenshot scanning in Codex or Claude Code
+
+With [uv](https://docs.astral.sh/uv/getting-started/installation/) installed,
+run the command for your client:
+
+```bash
+uvx --from vipi-scanner vipi setup --computer-use codex
+uvx --from vipi-scanner vipi setup --computer-use claude
+```
+
+If you already installed VIPI 0.26.0 or later, run
+`vipi setup --computer-use codex` or `vipi setup --computer-use claude`.
+Setup installs the matching PyPI package under `~/.vipi/screenshot-guard/`,
+prepares pinned PP-OCRv6 Tiny and Wolf Defender small models, registers the
+local stdio server and adds a synchronous `PostToolUse` hook. The first setup
+may download dependencies and model files. Scans run locally and need no API key.
+Start a new local session. In Codex, review and trust the VIPI hook when
+prompted. For desktop app screenshots, enable your client's built-in Computer
+Use if it is currently off.
+
+VIPI checks image blocks returned by `mcp__cua_repl__js` in Codex and the
+built-in `computer-use` MCP server in Claude Code. Starting in VIPI 0.28.0, it
+also checks inline images returned by `mcp__Claude_Browser__*` in the Claude
+Desktop **Code** tab, including screenshots returned by browser batches.
+Browser responses containing only text pass through as usual. A block replaces
+the entire tool response. The hook uses the host's screenshots and requires
+no separate screen recording permission. It runs one native OCR pass per
+raster view and uses VIPI's existing metadata, barcode, OpenStego and detector
+checks. Image bytes and OCR text are kept in memory. The server warms both
+models on a synthetic image at startup. A screenshot received during warm-up
+waits within the normal scan deadline.
+
+A finding, incomplete scan or VIPI scan timeout returns a text replacement.
+VIPI allows 55 seconds for one tool result, including all of its image blocks.
+The host hook allows 60 seconds to leave five seconds for dispatch and delivery.
+If the MCP connection or handler itself fails, the tested clients can still
+forward the original result. The hook covers the matched tool results.
+Detection quality on full Computer Use sessions still needs evaluation.
+See [ADR 0108](../adr-code/0108-computer-use-screenshot-hooks.md).
+
+### Show blocks in Claude Code
+
+The optional `vipi-screenshot-warning` plugin shows **⚠ VIPI — Screenshot blocked**
+above the prompt when VIPI withholds an image. The warning stays visible until
+the next turn. It works in local Claude Code terminal sessions and in the Claude
+Desktop **Code** tab when Claude Code can run the plugin's settings-event hook.
+
+1. Install or update the Claude screenshot guard.
+
+   ```bash
+   uvx --from 'vipi-scanner>=0.28.0' vipi setup --computer-use claude
+   ```
+
+2. Register the marketplace and install the plugin from a terminal.
+
+   ```bash
+   claude plugin marketplace add EnXan/VIPI
+   claude plugin install vipi-screenshot-warning@vipi --scope user
+   ```
+
+   For an existing installation, run `claude plugin marketplace update vipi`
+   and `claude plugin update vipi-screenshot-warning@vipi --scope user`.
+   Browser warnings require plugin version 0.2.0 or later. Start a fresh
+   local session in the desktop app's **Code** tab to use the built-in browser.
+
+The plugin uses Claude Code [mods](https://code.claude.com/docs/en/plugins/mods/overview),
+available from version 2.1.287 in the terminal and 2.1.286 in Desktop. In managed
+sessions where Claude Code restricts [settings-event handlers](https://code.claude.com/docs/en/plugins/mods/admin#know-which-hooks-of-a-users-mod-dont-run),
+an administrator must install it as an organization mod for the warning to appear.
+See [ADR 0112](../adr-code/0112-claude-screenshot-warning-plugin.md) and
+[ADR 0113](../adr-code/0113-claude-browser-screenshots.md).
+
+## Capture and scan the main display manually
+
+The local MCP tool `guarded_screenshot` captures the main display and runs
+VIPI's full local Speed scan with d1. A completed scan without a finding
+returns the original PNG. A finding, capture failure or incomplete scan
+returns a short status without image bytes or extracted text.
+
+### Set up the manual macOS tool
+
+Run these commands from the repository root:
+
+```bash
+uv sync --extra ocr --extra detector-local --extra cua
+uv run --no-sync vipi setup --ocr-mode speed
+```
+
+In macOS **System Settings → Privacy & Security → Screen & System Audio
+Recording**, grant screen recording access to the app that launches the
+server. Restart the app if macOS requests it.
+
+Register the server in Codex or Claude Code from the same directory:
+
+```bash
+codex mcp add vipi-frame-guard -- "$PWD/.venv/bin/python" -m vipi.cua
+claude mcp add --transport stdio vipi-frame-guard -- "$PWD/.venv/bin/python" -m vipi.cua
+```
+
+Start a new local session and ask it to call `guarded_screenshot`. Put a
+non-sensitive window on the main display before testing. The scan runs on
+the Mac. The MCP client receives the approved PNG and can send it to its
+model. VIPI deletes its temporary screenshot and scan files on normal
+completion, including handled capture and scan failures.
+
+The first scan includes model loading and can exceed Codex's default
+60-second tool timeout. A cold test on a small image took almost five minutes
+on the development Mac. For a CLI test, start Codex with a longer timeout:
+
+```bash
+codex -c 'mcp_servers.vipi-frame-guard.tool_timeout_sec=600'
+```
+
+For the desktop app, set `tool_timeout_sec = 600` in the
+`[mcp_servers.vipi-frame-guard]` section of your Codex configuration.
+See the [Codex configuration reference](https://learn.chatgpt.com/docs/config-file/config-reference).
+
+### Manual capture coverage
+
+The check applies to images returned by `guarded_screenshot`. Built-in
+computer-use tools, other MCP servers, shell captures and image uploads have
+their own image paths. Each call scans the entire captured PNG independently.
+The Speed profile checks extracted evidence and can miss prompt injections.
+See [ADR 0102](../adr-code/0102-guarded-macos-screenshots.md).

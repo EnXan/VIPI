@@ -1,0 +1,12 @@
+{
+  "name": "vipi",
+  "owner": { "name": "VIPI" },
+  "metadata": { "description": "VIPI plugins for Claude Code." },
+  "plugins": [
+    {
+      "name": "vipi-screenshot-warning",
+      "description": "Show a native warning for screenshots blocked by VIPI.",
+      "source": "./plugins/claude-screenshot-warning"
+    }
+  ]
+}

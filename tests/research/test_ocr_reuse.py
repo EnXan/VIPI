@@ -60,6 +60,20 @@ def test_identity_changes_with_ocr_settings_sources_and_local_packages():
     assert ocr_reuse.ocr_identity(LOCAL, newer) != local
 
 
+def test_mlx_d1_invalidates_reuse_only_for_the_relevant_role():
+    fp16 = provenance()
+    mlx = {**fp16, "d1_mlx": {"revision": "8-bit", "requirements_sha256": "abc"}}
+    assert ocr_reuse.ocr_identity(LOCAL, mlx) != ocr_reuse.ocr_identity(LOCAL, fp16)
+    detector_only = {**LOCAL, "decision_provider": "clef-flash", "detector": "d1"}
+    assert ocr_reuse.ocr_identity(detector_only, mlx) == ocr_reuse.ocr_identity(
+        detector_only, fp16
+    )
+    assert ocr_reuse.full_identity(detector_only, mlx) != ocr_reuse.full_identity(
+        detector_only, fp16
+    )
+    assert ocr_reuse.full_identity(GOOGLE, mlx) == ocr_reuse.full_identity(GOOGLE, fp16)
+
+
 def earlier_run(root, name, options, rows, record=provenance()):
     """Write an evaluation run with completed rows; return artifacts per key."""
     directory = root / name / "benchmark"

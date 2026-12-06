@@ -298,7 +298,23 @@ def test_tiles_preserve_incumbent_words_and_use_the_original_source(tmp_path):
     assert result[3]["tile_count"] == len(result[2]) == 3
 
 
-def test_clear_quality_signals_skip_every_decision_request(tmp_path, monkeypatch):
+@pytest.mark.parametrize(
+    "mode,route,scales",
+    [
+        ("speed", "no_signal", []),
+        ("fast", "no_signal", []),
+        ("balanced", "no_signal", [1.5]),
+        ("quality", "no_signal", [1.5]),
+        (None, "no_signal", [1.5]),
+        ("speed", "inspect", [2, 1.5]),
+        ("speed", "unresolved", [2, 1.5]),
+    ],
+)
+def test_only_clear_speed_scans_skip_the_resolution_probe(
+    mode, route, scales, tmp_path, monkeypatch
+):
+    from vipi.ocr import session as ocr_session
+
     source = tmp_path / "source.png"
     Image.new("RGB", (400, 300), "white").save(source)
     text = "This ordinary label contains enough readable text for the original OCR."
@@ -321,25 +337,151 @@ def test_clear_quality_signals_skip_every_decision_request(tmp_path, monkeypatch
         model = "local-fixture"
 
         def assess(self, *args):
-            pytest.fail("Clear local evidence must not invoke a decision model")
+            assert route != "no_signal"
+            answers = {
+                "completeness": "complete",
+                "reviewability": "sufficient",
+                "repair": "none",
+            }
+            return {
+                "response": {
+                    "answers": {
+                        name: {"type": "choice", "choice": value, "confidence": 1.0}
+                        for name, value in answers.items()
+                    }
+                }
+            }
 
-        compare = assess
+        def compare(self, *args):
+            pytest.fail("The scaled fixture returns the same text")
 
     monkeypatch.setattr(
         "vipi.ocr.recovery.selection.route_extended",
-        lambda *a, **k: {"route": "no_signal", "signals": [], "unavailable": []},
+        lambda *args: {"route": route, "signals": [], "unavailable": []},
     )
-    result = recovery_pipeline.extract(
-        source,
-        "ppocr-v6-tiny",
-        engine=Engine(),
-        decider=Decider(),
-        runs_dir=tmp_path / "runs",
-    )
+    if mode is None:
+        result = recovery_pipeline.extract(
+            source,
+            "ppocr-v6-tiny",
+            engine=Engine(),
+            decider=Decider(),
+            runs_dir=tmp_path / "runs",
+        )
+    else:
+        monkeypatch.setattr(ocr_session, "validate_model", lambda *args, **kwargs: None)
+        with ocr_session.OcrSession(
+            tmp_path / "cache", mode=mode, decider=Decider()
+        ) as session:
+            monkeypatch.setattr(session.pool, "engine", Engine)
+            result = session.extract(source).to_dict()
+
     assert result["text"] == text
-    assert result["selection"]["decisions"] == []
-    assert result["cost"]["selection_api_calls"] == 0
-    assert result["cost"]["estimated_usd"] == 0
+    assert [
+        v["plan"]["scale"] for v in result["variants"] if "scale" in v["plan"]
+    ] == scales
+    assert result["selection"]["ocr_incomplete"] is (
+        None if route == "no_signal" else False
+    )
+    if route == "no_signal":
+        assert result["selection"]["decisions"] == []
+        assert (
+            result["cost"]["selection_api_calls"]
+            == result["cost"]["estimated_usd"]
+            == 0
+        )
+
+
+@pytest.mark.parametrize(
+    "candidate, outcome, expected_text, expected_calls",
+    [
+        ("NEW WORDS", "improved", "KEEP", ["assessment"]),
+        ("KEEP NEW WORDS", "equivalent", "KEEP", ["assessment", "comparison"]),
+        (
+            "KEEP NEW WORDS",
+            "improved",
+            "KEEP NEW WORDS",
+            ["assessment", "comparison", "assessment"],
+        ),
+    ],
+)
+def test_upscale_checks_token_retention_before_visual_review(
+    tmp_path, monkeypatch, candidate, outcome, expected_text, expected_calls
+):
+    source = tmp_path / "source.png"
+    Image.new("RGB", (128, 96), "white").save(source)
+
+    class Engine:
+        def recognize(self, image):
+            text = candidate if image.width == 256 else "KEEP"
+            return {
+                "text": text,
+                "regions": [
+                    {
+                        "text": text,
+                        "confidence": 0.99,
+                        "polygon": [[10, 10], [90, 10], [90, 40], [10, 40]],
+                    }
+                ],
+            }
+
+    def response(**choices):
+        return {
+            "response": {
+                "answers": {
+                    name: {"type": "choice", "choice": choice, "confidence": 0.9}
+                    for name, choice in choices.items()
+                }
+            },
+            "estimated_usd": 0.01,
+        }
+
+    calls = []
+
+    class Decider:
+        provider = "openai-decisions"
+        model = "fixture"
+
+        def assess(self, original, attempt, directory):
+            calls.append("assessment")
+            return response(
+                completeness="complete", reviewability="sufficient", repair="none"
+            )
+
+        def compare(self, original, incumbent, candidate, directory):
+            calls.append("comparison")
+            return response(comparison=outcome)
+
+    monkeypatch.setattr(
+        "vipi.ocr.recovery.selection.route_extended", lambda *args: {"route": "inspect"}
+    )
+    store = RunStore(tmp_path / "runs", "ppocr-v6-tiny")
+    result = recovery_pipeline.extract(
+        source, "ppocr-v6-tiny", engine=Engine(), decider=Decider(), store=store
+    )
+
+    assert result["text"] == expected_text
+    assert result["selection"]["ocr_incomplete"] is False
+    assert calls == expected_calls
+    assert result["cost"]["selection_api_calls"] == len(expected_calls)
+    assert [step["view_id"] for step in result["variants"][1:]] == [
+        "bicubic-2x",
+        "lanczos-1.5x",
+    ]
+    comparisons = [
+        decision
+        for decision in result["selection"]["decisions"]
+        if decision["kind"] == "upscale_comparison"
+    ]
+    if "comparison" in expected_calls:
+        assert len(comparisons) == 1 and comparisons[0]["comparison"] == outcome
+    else:
+        assert not comparisons
+        attempts = json.loads((store.directory / "attempts.json").read_text())
+        assert attempts[1]["review"] == result["variants"][1]["review"] == {
+            "comparison": "skipped_retention",
+            "incumbent": "0001",
+            "lost_confident_tokens": ["keep"],
+        }
 
 
 @pytest.mark.parametrize("window", [None, 4])

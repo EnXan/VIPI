@@ -18,6 +18,7 @@ import time
 from vipi.config import ScanOptions, cache_directory
 from vipi.detection.pipeline import detect_ocr
 from vipi.detection.providers import prepare_provider
+from vipi.local_decisions import d1_mlx_identity
 from vipi.ocr.session import OcrSession
 from vipi.reporting import file_record
 from vipi.results import ScanResult
@@ -176,6 +177,7 @@ def provenance(root=ROOT):
         [
             *root.glob("src/vipi/**/*.py"),
             *root.glob("src/vipi/**/*.json"),
+            *root.glob("src/vipi/d1_mlx_requirements.txt"),
             *root.glob("research/ocr_eval/evaluation/*.py"),
             root / "research/catalog.py",
             root / "research/ocr_eval/benchmark.py",
@@ -222,6 +224,7 @@ def provenance(root=ROOT):
             else:
                 hardware[key] = None
                 hardware_unavailable.append(key)
+    mlx = d1_mlx_identity(cache_directory() / "decisions/d1")
     return {
         "commit": subprocess.check_output(
             ["git", "rev-parse", "HEAD"], cwd=root, text=True
@@ -237,6 +240,7 @@ def provenance(root=ROOT):
         "hardware": hardware,
         "hardware_unavailable": hardware_unavailable,
         "packages": packages,
+        **({"d1_mlx": mlx} if mlx else {}),
     }
 
 

@@ -1,7 +1,7 @@
 # VIPI CLI
 
 The public commands are `vipi setup` and `vipi scan` (`python -m vipi`
-provides the same interface). Use Python 3.12 and uv.
+provides the same interface). Use Python 3.12 through 3.14 and uv.
 For installation, see the [README](../README.md#quick-start); for the exact
 model-to-purpose mapping, see [models and hardware](models.md). From a checkout:
 
@@ -35,6 +35,10 @@ Without `--diff`, at least one path is required.
 | `--detector auto|jev|openai|wolf-defender|clef-flash|d1` | Injection detector. Default `auto` follows the decision provider. |
 | `-h`, `--help` | Show root or command help and exit without preparing models. |
 
+| Setup-only option | Meaning and default |
+| --- | --- |
+| `--computer-use codex|claude` | Install the [local screenshot guard](screenshot-guard.md) for Codex or Claude Code, including screenshots from Claude Desktop's built-in browser in local Code sessions. Uses the fixed screenshot models and prepares the hook instead of the scan models. Off by default. |
+
 | Scan-only option | Meaning and default |
 | --- | --- |
 | `--diff REFERENCE` | Select committed images added/modified since the common ancestor of REFERENCE and HEAD. |
@@ -54,6 +58,8 @@ reading. If it finds no injection in a regular cloud scan, the same detector
 checks the whole image with the same policy and threshold. An image finding is
 sufficient to mark the file. See
 [recovery stages](ocr-recovery.md) for spatial retries and retained evidence.
+Local `speed` (including `fast`) skips the 1.5× missing-letter probe when the
+OCR route is `no_signal`.
 
 ```bash
 uv run vipi scan label.png screenshot.jpg
@@ -81,9 +87,16 @@ setting prevents fallback to the file. See [`.env.example`](../.env.example).
 
 The `ocr` extra supplies local OCR and shared image operations. Local decision
 models and Wolf Defender additionally need `detector-local`. Local PP-OCRv6 runs
-through ONNX on CPU in the public scanner; decision models select available
-CUDA, Apple MPS or CPU. Research scan configurations use the same OCR execution
-path as the public scanner.
+through ONNX on CPU. `vipi setup` prepares the 8-bit MLX d1 model with a separate
+runtime on native Apple Silicon with macOS 15 or later. Run setup again with
+your scan profile to migrate an existing d1 cache. An existing PyTorch d1
+cache works until the MLX setup completes. PyTorch decision models select CUDA,
+Apple MPS or CPU. Research scans use the same OCR and decision paths.
+
+The pinned torchvision excludes Python 3.14.1 from `detector-local`. The pinned
+ONNX Runtime wheel for Python 3.14 requires macOS 14 or later on Apple Silicon.
+On Intel Macs, use Python 3.12 or 3.13 for the OCR extra.
+
 Cloud recovery can submit additional transformed images and make billable OCR
 and decision requests. Reports retain actual usage and unknown costs as unknown.
 
@@ -444,7 +457,8 @@ estimate. Redirected output uses a compact brand.
 | Windows | `%LOCALAPPDATA%/vipi/` |
 
 `XDG_CACHE_HOME/vipi/` overrides these defaults. OCR files live in `ocr/`, local
-decision models in `decisions/clef-flash` and `decisions/d1`, Wolf Defender in
+decision models in `decisions/clef-flash`, `decisions/d1` (PyTorch) and
+`decisions/d1-mlx-8bit` (including its isolated runtime), Wolf Defender in
 `wolf-defender/`, and persistent input/variant/result artifacts in `runs/`.
 
 ## Platform validation status

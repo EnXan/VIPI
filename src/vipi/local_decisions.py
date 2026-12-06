@@ -9,6 +9,8 @@ from pathlib import Path
 import sys
 import threading
 
+from . import mlx_decisions
+from .storage.files import write_json
 from .torch_logging import quiet_redirects_notice
 from .weight_loading import load_weights_sequentially
 
@@ -17,9 +19,9 @@ _loaded = {}
 _load_lock = threading.Lock()
 
 
-def validate_model(name, directory):
+def validate_model(name, directory, *, metadata=None):
     directory = Path(directory)
-    metadata = MODELS[name]
+    metadata = metadata or MODELS[name]
     ready = directory / "READY.json"
     if (
         not ready.is_file()
@@ -28,6 +30,11 @@ def validate_model(name, directory):
         raise ValueError(
             f"Local {name} weights are missing. Run vipi setup with the same --modus and --ocr-mode."
         )
+    _validate_files(name, directory, metadata)
+    return metadata
+
+
+def _validate_files(name, directory, metadata):
     for filename, expected in metadata["code"].items():
         path = directory / filename
         if (
@@ -45,19 +52,49 @@ def validate_model(name, directory):
     )
     if metadata["runtime"] == "clef":
         weights.add("joint_head.safetensors")
-    for filename in ["config.json", "tokenizer_config.json", *weights]:
+    for filename in [
+        "config.json",
+        "tokenizer_config.json",
+        *weights,
+        *metadata.get("files", ()),
+    ]:
         if not (directory / filename).is_file():
             raise ValueError(
                 f"Incomplete local {name} model: missing {filename}. Run vipi setup."
             )
-    return metadata
+
+
+def d1_mlx_identity(directory):
+    if mlx_decisions.selected(directory):
+        metadata = MODELS["d1"]["mlx"]
+        return {
+            "model": metadata["repository"],
+            "revision": metadata["revision"],
+            "code": metadata["code"],
+            "runtime_policy": "mlx-8bit-per-call-cleanup",
+            "requirements_sha256": mlx_decisions.requirements_digest(),
+        }
+    return None
 
 
 def prepare_model(name, directory):
+    directory = Path(directory)
+    if name == "d1" and mlx_decisions.supported():
+        from fcntl import LOCK_EX, flock
+
+        directory = mlx_decisions.model_directory(directory)
+        directory.mkdir(parents=True, exist_ok=True)
+        with (directory / ".setup.lock").open("a") as lock:
+            flock(lock, LOCK_EX)
+            mlx_decisions.prepare_environment(directory)
+            _download_model(name, directory, MODELS[name]["mlx"])
+    else:
+        _download_model(name, directory, MODELS[name])
+
+
+def _download_model(name, directory, metadata):
     from huggingface_hub import snapshot_download
 
-    metadata = MODELS[name]
-    directory = Path(directory)
     snapshot_download(
         metadata["repository"],
         revision=metadata["revision"],
@@ -72,12 +109,12 @@ def prepare_model(name, directory):
         ],
     )
     ready = directory / "READY.json"
-    ready.write_text(json.dumps(metadata, indent=2))
     try:
-        validate_model(name, directory)
+        _validate_files(name, directory, metadata)
     except Exception:
         ready.unlink(missing_ok=True)
         raise
+    write_json(ready, metadata)
 
 
 class LocalDecisionModel:
@@ -86,6 +123,14 @@ class LocalDecisionModel:
     def __init__(self, name, directory):
         self.name = name
         self.directory = Path(directory).resolve()
+        mlx_identity = d1_mlx_identity(self.directory) if name == "d1" else None
+        if mlx_identity:
+            self.directory = mlx_decisions.model_directory(self.directory)
+            validate_model(name, self.directory, metadata=MODELS[name]["mlx"])
+            self.model = mlx_identity["model"]
+            self.runtime = "mlx"
+            self.identity = mlx_identity
+            return
         metadata = validate_model(name, self.directory)
         self.runtime = metadata["runtime"]  # "clef" (Clef-Flash) or "d1"
         self.model = metadata["repository"]
@@ -99,6 +144,8 @@ class LocalDecisionModel:
     @property
     def device(self):
         """Return the actual device used by the loaded decision model."""
+        if self.runtime == "mlx":
+            return "metal"
         model, *_ = self._runtime()
         return next(model.parameters()).device.type
 
@@ -166,6 +213,8 @@ class LocalDecisionModel:
             return _loaded[key]
 
     def ask(self, state, questions, images=None):
+        if self.runtime == "mlx":
+            return mlx_decisions.worker(self.directory).ask(state, questions, images)
         model, processor, module, torch, lock = self._runtime()
         with lock, torch.inference_mode():
             try:

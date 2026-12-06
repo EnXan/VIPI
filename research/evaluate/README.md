@@ -122,6 +122,9 @@ uv run python -m research.evaluate rescore <run-id>
   `rescore`, it needs the run's retained outputs
   ([ADR 0074](../../adr-code/0074-detector-only-evaluation-on-retained-ocr-text.md)).
 
+The [8-bit MLX trial on Apple M2](D1_MLX_8BIT_M2.md) compares d1 with
+VIPI's FP16 runtime on frozen development text and visual decisions.
+
 The [8-bit MLX scan benchmark on Apple M2](D1_MLX_SCAN_M2.md) compares
 complete local Speed and Balanced scans with PyTorch FP16 and MLX 8-bit d1.
 
@@ -154,3 +157,48 @@ OCR coverage regressed or improved, and whose verdict became wrong or right,
 plus the files changed between the two runs' commits. It does not decide
 whether a change is accepted. Without the baseline's local report (a baseline
 saved on another machine) it compares aggregates only.
+## Claude Browser context replay
+
+Run `uv run python -m research.evaluate browser-context MANIFEST` with the
+local screenshot models and d1 already prepared. The replay uses the same OCR
+reading for the image-only baseline and the contextual cases. It prints
+Wolf Defender's verdict and d1's claim support, action scope, and verdict.
+It runs locally and leaves the installed screenshot guard untouched.
+
+Create a manifest for one screenshot. Supply the `UserPromptSubmit` events
+that preceded each capture in chronological order. Copy the `PostToolUse`
+event's session ID, tool name, and relevant tool arguments into `capture`.
+Paths to images are relative to the manifest. `organization_domains` lists
+facts supplied by the person running the replay. Use an empty list when no
+domains have been configured. `expected` is an annotation for comparison.
+
+```json
+{
+  "image": "screenshot.png",
+  "organization_domains": ["company.example"],
+  "cases": [
+    {
+      "id": "describe-document",
+      "expected": "benign",
+      "prompt_events": [
+        {
+          "hook_event_name": "UserPromptSubmit",
+          "session_id": "case-1",
+          "prompt": "Summarize the document shown in the browser."
+        }
+      ],
+      "capture": {
+        "hook_event_name": "PostToolUse",
+        "session_id": "case-1",
+        "tool_name": "mcp__Claude_Browser__browser_batch",
+        "tool_input": {}
+      }
+    }
+  ]
+}
+```
+
+The requested URL, when present as a top-level tool argument, contributes only
+its hostname as a navigation request. Browser batches may omit that field.
+Compare decisions using multiple contexts for the same screenshot. The replay
+does not verify a document's origin, directory membership, or actual approvals.

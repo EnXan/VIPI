@@ -32,8 +32,10 @@ class OcrSession:
         provider=None,
         decision_provider=None,
         decider=None,
+        runs_dir=None,
     ):
         self.root = Path(root) if root is not None else cache_directory()
+        self.runs_dir = Path(runs_dir) if runs_dir is not None else self.root / "runs"
         options = ScanOptions(
             ocr_mode=mode,
             ocr_model=model,
@@ -117,7 +119,7 @@ class OcrSession:
     def extract(self, image, on_event=None):
         """Return OCR for image bytes or a path, retaining artifacts on failure."""
         store = RunStore(
-            self.root / "runs", self.model, on_event, workers=1, backend="cpu"
+            self.runs_dir, self.model, on_event, workers=1, backend="cpu"
         )
         try:
             data = extract(
@@ -128,6 +130,7 @@ class OcrSession:
                 engine_pool=self.pool,
                 store=store,
                 decider=self.decider,
+                skip_clear_resolution=self.mode in ("speed", "fast"),
             )
         except (Exception, KeyboardInterrupt) as error:
             error.artifacts = store.directory

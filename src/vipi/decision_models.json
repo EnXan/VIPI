@@ -18,6 +18,13 @@
       "api.py": "94e9f82eabfdf92c4abe1153e9a6dc4dd9821f9cc2fec3221e79e70723d8ada0",
       "modeling_d1.py": "7fc6a001f80fc2d146f2a51128478f3b3bd4f1423a3ac129bc10f3fd0caf1d98",
       "prompt.py": "a20b5f52e41a6d29e694bb8c861a5a4803ce3eb69364edad79511ccf8edb5c31"
+    },
+    "mlx": {
+      "runtime": "mlx",
+      "repository": "LiquidAI/d1-3B-MLX-8bit",
+      "revision": "7f54fff5721e610db14e8d0e0d7f4579f345ed46",
+      "code": {},
+      "files": ["chat_template.jinja", "processor_config.json", "tokenizer.json"]
     }
   }
 }

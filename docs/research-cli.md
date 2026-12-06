@@ -106,6 +106,7 @@ uv run python -m research.evaluate run CONFIGURATION [--split SPLIT] [--confirm-
 uv run python -m research.evaluate save-baseline RUN_ID [--runs-dir DIR]
 uv run python -m research.evaluate rescore RUN_ID [--runs-dir DIR]
 uv run python -m research.evaluate detect-text RUN_ID --detector DETECTOR [--runs-dir DIR] [--output-dir DIR]
+uv run python -m research.evaluate browser-context MANIFEST
 ```
 
 | Subcommand | Purpose |
@@ -116,6 +117,7 @@ uv run python -m research.evaluate detect-text RUN_ID --detector DETECTOR [--run
 | `save-baseline` | Save a complete run's summary as the baseline in `research/baselines/`. |
 | `rescore` | Score a complete run again with the current scoring code, without scanning, and update its summary and saved baseline. |
 | `detect-text` | Run one detector on the final OCR text retained by a complete run, without OCR, and score it separately from the baselines (ADR 0074); exits 0 when every image was detected on the source text and 1 otherwise. |
+| `browser-context` | Replay one Claude Browser screenshot with local Wolf Defender and d1. Compare d1 decisions with and without caller context. |
 
 | Argument or option | Subcommands | Meaning and default |
 | --- | --- | --- |
@@ -130,6 +132,7 @@ uv run python -m research.evaluate detect-text RUN_ID --detector DETECTOR [--run
 | `--dry-run` | `run` | Show the plan, including how many images would be reused, without scanning. |
 | `--no-reuse-ocr` | `run` | Scan every image from scratch instead of reusing earlier OCR and detection results. |
 | `RUN_ID` | `save-baseline`, `rescore`, `detect-text` | Required run ID of a complete run. |
+| `MANIFEST` | `browser-context` | Required JSON file with the screenshot, configured organization domains, and context cases. See the [replay format](../research/evaluate/README.md#claude-browser-context-replay). |
 
 Errors exit 2. The configurations and reuse rules are described in the
 [evaluation guide](../research/evaluate/README.md).
