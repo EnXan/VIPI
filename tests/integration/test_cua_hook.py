@@ -147,6 +147,108 @@ def test_mcp_hook_decides_before_returning(host, outcome, message):
         }
 
 
+def test_claude_read_images_are_checked_and_keep_the_read_output_shape():
+    from mcp import Client
+
+    calls = []
+
+    def scan(frame):
+        calls.append(frame)
+        return detection(
+            "injection_detected" if frame == FRAME else "no_injection_detected"
+        )
+
+    def read(frame):
+        data = base64.b64encode(frame).decode()
+        return {"type": "image", "file": {"base64": data, "type": "image/png"}}
+
+    async def check():
+        async with Client(build_hook_server("claude", scan=scan)) as client:
+            text = {"type": "text", "file": {"filePath": "a.txt", "content": "a"}}
+            assert await invoke(client, text) == {}
+            assert not calls
+            assert await invoke(client, read(b"clean")) == {}
+            return await invoke(client, read(FRAME))
+
+    result = anyio.run(check)
+    assert calls == [b"clean", FRAME]
+    assert result["hookSpecificOutput"]["updatedToolOutput"] == {
+        "type": "text",
+        "file": {
+            "filePath": "",
+            "content": "VIPI detected a prompt injection. Image withheld.",
+            "numLines": 1,
+            "startLine": 1,
+            "totalLines": 1,
+        },
+        "_meta": {"vipi/screenshotBlocked": True},
+    }
+
+
+def test_claude_read_gif_is_checked_by_its_first_frame():
+    from io import BytesIO
+
+    from mcp import Client
+    from PIL import Image
+
+    seen = []
+
+    def scan(frame):
+        with Image.open(BytesIO(frame)) as image:
+            seen.append((image.format, image.convert("RGB").getpixel((0, 0))))
+        return detection("no_injection_detected")
+
+    animation = BytesIO()
+    Image.new("RGB", (4, 4), "red").save(
+        animation,
+        format="GIF",
+        save_all=True,
+        append_images=[Image.new("RGB", (4, 4), "blue")],
+    )
+    data = base64.b64encode(animation.getvalue()).decode()
+    response = {"type": "image", "file": {"base64": data, "type": "image/gif"}}
+
+    async def check():
+        async with Client(build_hook_server("claude", scan=scan)) as client:
+            return await invoke(client, response)
+
+    assert anyio.run(check) == {}
+    assert seen == [("PNG", (255, 0, 0))]
+
+
+def test_images_that_arrive_together_queue_for_the_scanner():
+    from mcp import Client
+
+    started = Event()
+    second_sent = Event()
+    calls = []
+
+    def scan(frame):
+        calls.append(frame)
+        started.set()
+        assert second_sent.wait(timeout=5)
+        return detection("no_injection_detected")
+
+    results = []
+
+    async def check():
+        async with Client(build_hook_server("claude", scan=scan)) as client:
+
+            async def send():
+                results.append(await invoke(client, [IMAGE]))
+
+            async with anyio.create_task_group() as tasks:
+                tasks.start_soon(send)
+                assert await anyio.to_thread.run_sync(started.wait, 5)
+                tasks.start_soon(send)
+                await anyio.sleep(0.1)
+                second_sent.set()
+
+    anyio.run(check)
+    assert results == [{}, {}]
+    assert calls == [FRAME, FRAME]
+
+
 @pytest.mark.parametrize("warm_up_fails", [False, True])
 def test_default_hook_warms_models_before_first_image(
     monkeypatch, caplog, warm_up_fails
@@ -265,7 +367,10 @@ def test_setup_uses_a_persistent_published_runtime(
     "host, matchers",
     [
         ("codex", ["^mcp__cua_repl__js$"]),
-        ("claude", ["^mcp__computer[-_]use__.*$", "^mcp__Claude_Browser__.*$"]),
+        (
+            "claude",
+            ["^mcp__computer[-_]use__.*$", "^mcp__Claude_Browser__.*$", "^Read$"],
+        ),
     ],
 )
 def test_install_is_idempotent_and_preserves_other_settings(

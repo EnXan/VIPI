@@ -54,7 +54,7 @@ See [Uninstall](screenshot-guard.md#uninstall-vipi-and-its-integrations) for sco
 
 | Setup-only option | Meaning and default |
 | --- | --- |
-| `--computer-use codex|claude` | Install the [local screenshot guard](screenshot-guard.md) for Codex or Claude Code, including screenshots from Claude Desktop's built-in browser in local Code sessions. Uses the fixed screenshot models and prepares the hook instead of the scan models. Off by default. |
+| `--computer-use codex|claude` | Install the [local screenshot guard](screenshot-guard.md) for Codex or Claude Code, including screenshots from Claude Desktop's built-in browser in local Code sessions and image files that the client opens. Uses the fixed screenshot models and prepares the hook instead of the scan models. Off by default. |
 
 | Scan-only option | Meaning and default |
 | --- | --- |

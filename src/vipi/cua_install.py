@@ -119,7 +119,13 @@ def _register_server(servers, client):
 
 
 def _register_hook(
-    config, matcher, *, event="PostToolUse", tool=TOOL_NAME, arguments=None
+    config,
+    matcher,
+    *,
+    event="PostToolUse",
+    tool=TOOL_NAME,
+    arguments=None,
+    status="Checking screenshot with VIPI",
 ):
     groups = config.setdefault("hooks", {}).setdefault(event, [])
     handler = {
@@ -130,7 +136,7 @@ def _register_hook(
         if arguments is None
         else arguments,
         "timeout": HOST_TIMEOUT,
-        "statusMessage": "Checking screenshot with VIPI",
+        "statusMessage": status,
     }
     for group in groups:
         if group.get("matcher") == matcher:
@@ -187,6 +193,8 @@ def _configure_claude():
     _register_server(mcp.setdefault("mcpServers", {}), "claude")
     _register_hook(settings, "^mcp__computer[-_]use__.*$")
     _register_hook(settings, "^mcp__Claude_Browser__.*$")
+    # Read opens images by content, so its results are matched, not file names.
+    _register_hook(settings, "^Read$", status="Checking opened file with VIPI")
     return [
         (mcp_path, json.dumps(mcp, indent=2) + "\n", mcp_original),
         (settings_path, json.dumps(settings, indent=2) + "\n", settings_original),

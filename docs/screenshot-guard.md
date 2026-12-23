@@ -51,18 +51,32 @@ checks. Image bytes and OCR text are kept in memory. The server warms both
 models on a synthetic image at startup. A screenshot received during warm-up
 waits within the normal scan deadline.
 
+Starting in VIPI 0.31.0, the guard also checks image files that Claude Code
+opens with its `Read` tool. It scans the image Claude is about to receive, also
+when the file name has no image extension. For a GIF it checks the first frame,
+the only one Claude uses. Animated PNG and WebP files are withheld. Text files
+pass through without a scan. Images inside PDF files are not checked. Run
+`vipi setup --computer-use claude` or `vipi update` to add the hook to an
+existing installation.
+
 A finding, incomplete scan or VIPI scan timeout returns a text replacement.
 VIPI allows 55 seconds for one tool result, including all of its image blocks.
+Images that arrive together are scanned one after another within that time.
 The host hook allows 60 seconds to leave five seconds for dispatch and delivery.
-If the MCP connection or handler itself fails, the tested clients can still
-forward the original result. The hook covers the matched tool results.
+
+The guard does not block when it is unavailable. If the VIPI server does not
+start or the hook itself fails, Claude Code continues with the original image.
+Codex does not start a session without the VIPI server, but continues with the
+original image if the server stops during the session or its hooks are not
+trusted. Images from other MCP servers are not checked.
 Detection quality on full Computer Use sessions still needs evaluation.
 See [ADR 0108](../adr-code/0108-computer-use-screenshot-hooks.md).
 
 ### Show blocks in Claude Code
 
 The optional `vipi-screenshot-warning` plugin shows **⚠ VIPI — Screenshot blocked**
-above the prompt when VIPI withholds an image. The warning stays visible until
+above the prompt when VIPI withholds a screenshot, and **⚠ VIPI — Image blocked**
+for an image file. The warning stays visible until
 the next turn. It works in local Claude Code terminal sessions and in the Claude
 Desktop **Code** tab when Claude Code can run the plugin's settings-event hook.
 
@@ -81,7 +95,8 @@ Desktop **Code** tab when Claude Code can run the plugin's settings-event hook.
 
    For an existing installation, run `claude plugin marketplace update vipi`
    and `claude plugin update vipi-screenshot-warning@vipi --scope user`.
-   Browser warnings require plugin version 0.2.0 or later. Start a fresh
+   Browser warnings require plugin version 0.2.0 or later, image file
+   warnings 0.3.0. Start a fresh
    local session in the desktop app's **Code** tab to use the built-in browser.
 
 The plugin uses Claude Code [mods](https://code.claude.com/docs/en/plugins/mods/overview),
@@ -102,7 +117,7 @@ user profile.
 
 ```bash
 vipi update
-vipi update --version 0.30.1
+vipi update --version 0.31.0
 ```
 
 The exact release pins the marketplace to the matching VIPI GitHub tag, which

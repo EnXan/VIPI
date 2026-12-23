@@ -24,8 +24,9 @@ normal hook review process.
 
 Run one native PP-OCRv6 Tiny pass per raster view with Wolf Defender and the
 shared scanner's additional evidence readers. A single in-memory worker keeps
-the OCR engine and detector warm. If the worker is still busy, a new image
-gets a block response. The 55-second scan deadline leaves five seconds of the
+the OCR engine and detector warm. Images that arrive together queue for it
+within the deadline ([ADR 0117](0117-claude-read-image-guard.md)). While a scan
+that missed its deadline still runs, a new image gets a block response. The 55-second scan deadline leaves five seconds of the
 60-second hook window for host dispatch and delivery. A timed-out inference
 may finish in the worker, but its late result cannot release the screenshot.
 

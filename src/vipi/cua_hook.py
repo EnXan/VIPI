@@ -7,7 +7,6 @@ from io import BytesIO
 import json
 import logging
 from pathlib import Path
-from threading import Lock
 from time import perf_counter
 from uuid import uuid4
 
@@ -102,7 +101,18 @@ class ScreenshotScanner:
         return scan_image(frame, options=OPTIONS, session=self, provider=self.provider)
 
 
+def is_read_image(response):
+    """Recognize an image result of Claude Code's native Read tool."""
+    return (
+        isinstance(response, dict)
+        and response.get("type") == "image"
+        and isinstance(response.get("file"), dict)
+    )
+
+
 def image_blocks(response):
+    if is_read_image(response):
+        return [{"data": response["file"].get("base64")}]
     # MCP results arrive as a content list or as an object wrapping that list.
     blocks = response.get("content", []) if isinstance(response, dict) else response
     if isinstance(blocks, list):
@@ -131,6 +141,19 @@ def image_bytes(block):
     return base64.b64decode(data, validate=True)
 
 
+def read_image_bytes(block):
+    """Reduce a GIF to its first frame, the only one Claude uses."""
+    data = image_bytes(block)
+    if not data.startswith((b"GIF87a", b"GIF89a")):
+        return data
+    from PIL import Image
+
+    from .images import png_bytes
+
+    with Image.open(BytesIO(data)) as image:
+        return png_bytes(image.convert("RGBA"))
+
+
 def local_image_bytes(path):
     if not path.is_file():
         raise ValueError("An image must be a regular file.")
@@ -142,19 +165,21 @@ class ScreenshotGuard:
         self.scan = scan
         self.timeout = timeout
         self.executor = ThreadPoolExecutor(max_workers=1)
-        self.lock = Lock()
-        self.active = None
+        self.overdue = None
         if warm_up is not None:
             self.executor.submit(warm_up)
 
     def inspect(self, frames):
-        with self.lock:
-            if self.active is not None and not self.active.done():
-                return "VIPI is still scanning a previous screenshot. Image withheld."
-            job = self.active = self.executor.submit(self._scan, frames)
+        # Claude Code reads several files at once, so images queue for the worker.
+        # Only a scan that already missed its deadline blocks new images at once.
+        if self.overdue is not None and not self.overdue.done():
+            return "VIPI is still scanning a previous screenshot. Image withheld."
+        job = self.executor.submit(self._scan, frames)
         try:
             return job.result(timeout=self.timeout)
         except TimeoutError:
+            if not job.cancel():
+                self.overdue = job
             return "VIPI scan timed out. Image withheld."
 
     def _scan(self, frames):
@@ -184,22 +209,33 @@ def build_hook_server(client, *, scan=None, timeout=SCAN_TIMEOUT):
     def inspect_screenshot(tool_response: dict | list | str | None) -> str:
         """Scan inline images in a tool response and return a hook decision."""
         blocks = image_blocks(tool_response)
-        reason = guard.inspect(map(image_bytes, blocks)) if blocks else None
+        decode = read_image_bytes if is_read_image(tool_response) else image_bytes
+        reason = guard.inspect(map(decode, blocks)) if blocks else None
         if reason is None:
             return "{}"
         if client == "codex":
             return json.dumps({"decision": "block", "reason": reason})
+        marker = {CLAUDE_BLOCK_MARKER: True}
+        if is_read_image(tool_response):
+            # Claude Code ignores a replacement that differs from Read's own shape.
+            output = {
+                "type": "text",
+                "file": {
+                    "filePath": "",
+                    "content": reason,
+                    "numLines": 1,
+                    "startLine": 1,
+                    "totalLines": 1,
+                },
+                "_meta": marker,
+            }
+        else:
+            output = [{"type": "text", "text": reason, "_meta": marker}]
         return json.dumps(
             {
                 "hookSpecificOutput": {
                     "hookEventName": "PostToolUse",
-                    "updatedToolOutput": [
-                        {
-                            "type": "text",
-                            "text": reason,
-                            "_meta": {CLAUDE_BLOCK_MARKER: True},
-                        }
-                    ],
+                    "updatedToolOutput": output,
                 }
             }
         )

@@ -20,6 +20,19 @@ const prompt = {
   plugin: 'vipi-screenshot-warning',
   props: { bodyColumns: 80 },
 };
+const readImage = {
+  ...screenshot,
+  tool_name: 'Read',
+  tool_input: { file_path: '/tmp/image.png' },
+  tool_response: { type: 'image', file: { base64: 'fixture', type: 'image/png' } },
+};
+const readBlocked = {
+  updatedToolOutput: {
+    type: 'text',
+    file: { filePath: '', content: 'VIPI detected a prompt injection. Image withheld.', numLines: 1, startLine: 1, totalLines: 1 },
+    _meta: { 'vipi/screenshotBlocked': true },
+  },
+};
 const browserBatch = { ...screenshot, tool_name: 'mcp__Claude_Browser__browser_batch' };
 
 for (const surface of ['desktop', 'terminal'] as const) {
@@ -42,6 +55,16 @@ for (const surface of ['desktop', 'terminal'] as const) {
     expect(await $.classic.PostToolUse(browserBatch)).toEqual(blocked);
     const browserUI = await $.ui.mount({ ...prompt, surface });
     expect(await browserUI.find({ type: 'Text', text: label })).toBeDefined();
+  });
+
+  test(`names a blocked image file on ${surface}`, async ($, on) => {
+    on('classic.PostToolUse', () => readBlocked);
+    on('ui.invalidate', () => ({ value: undefined }));
+    on('ui.render', () => ({ type: 'Text', props: {}, children: ['Default UI'] }));
+
+    expect(await $.classic.PostToolUse(readImage)).toEqual(readBlocked);
+    const ui = await $.ui.mount({ ...prompt, surface });
+    expect(await ui.find({ type: 'Text', text: '⚠ VIPI — Image blocked' })).toBeDefined();
   });
 
   test(`leaves ${surface} unmarked for clean or untrusted tool output`, async ($, on) => {

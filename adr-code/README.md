@@ -85,6 +85,7 @@ Temporary planning and review queues belong in `.llm-plans/`.
 | [0114](0114-update-vipi-and-host-integrations.md) | Update the uv-installed CLI, configured screenshot guards and the Claude warning plugin together |
 | [0115](0115-uninstall-vipi-and-host-integrations.md) | Remove VIPI-owned registrations, runtimes, and caches, with explicit removal of saved scan runs |
 | [0116](0116-codex-local-image-guard.md) | Check local Codex `view_image` requests with the existing screenshot scanner before they run |
+| [0117](0117-claude-read-image-guard.md) | Check image files opened with Claude Code's `Read` by scanning the tool result, and queue images that arrive together (amends 0108) |
 
 When revising an agreed decision, write its replacement with a summary of the
 old ADR (identifier, decision, rationale and reason for revision), then delete
