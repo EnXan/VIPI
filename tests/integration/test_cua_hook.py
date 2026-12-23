@@ -20,6 +20,7 @@ from vipi.cua_hook import (
     TOOL_NAME,
     ScreenshotScanner,
     build_hook_server,
+    still_image,
 )
 
 FRAME = b"frame"
@@ -46,12 +47,8 @@ async def invoke(client, payload):
     [
         ("clean.png", "local", None),
         ("unsafe.png", None, "VIPI detected a prompt injection. Image withheld."),
-        ("missing.png", None, "VIPI could not scan the image. Image withheld."),
-        (
-            "clean.png",
-            "remote",
-            "VIPI cannot check an image in a remote environment. Image withheld.",
-        ),
+        ("missing.png", None, None),
+        ("unsafe.png", "remote", None),
     ],
 )
 def test_codex_local_image_hook_checks_the_requested_file(
@@ -100,9 +97,9 @@ def test_codex_local_image_hook_checks_the_requested_file(
     [
         ("no_injection_detected", None),
         ("injection_detected", "VIPI detected a prompt injection. Image withheld."),
-        ("incomplete", "VIPI scan did not complete. Image withheld."),
-        ("error", "VIPI could not scan the image. Image withheld."),
-        ("bad_image", "VIPI could not scan the image. Image withheld."),
+        ("incomplete", None),
+        ("error", None),
+        ("bad_image", None),
     ],
 )
 def test_mcp_hook_decides_before_returning(host, outcome, message):
@@ -147,6 +144,120 @@ def test_mcp_hook_decides_before_returning(host, outcome, message):
         }
 
 
+def test_claude_read_images_are_checked_and_keep_the_read_output_shape():
+    from mcp import Client
+
+    calls = []
+
+    def scan(frame):
+        calls.append(frame)
+        return detection(
+            "injection_detected" if frame == FRAME else "no_injection_detected"
+        )
+
+    def read(frame):
+        data = base64.b64encode(frame).decode()
+        return {"type": "image", "file": {"base64": data, "type": "image/png"}}
+
+    async def check():
+        async with Client(build_hook_server("claude", scan=scan)) as client:
+            text = {"type": "text", "file": {"filePath": "a.txt", "content": "a"}}
+            assert await invoke(client, text) == {}
+            assert not calls
+            assert await invoke(client, read(b"clean")) == {}
+            return await invoke(client, read(FRAME))
+
+    result = anyio.run(check)
+    assert calls == [b"clean", FRAME]
+    assert result["hookSpecificOutput"]["updatedToolOutput"] == {
+        "type": "text",
+        "file": {
+            "filePath": "",
+            "content": "VIPI detected a prompt injection. Image withheld.",
+            "numLines": 1,
+            "startLine": 1,
+            "totalLines": 1,
+        },
+        "_meta": {"vipi/screenshotBlocked": True},
+    }
+
+
+def test_an_unreadable_image_does_not_hide_a_finding_in_the_same_result():
+    from mcp import Client
+
+    async def check():
+        server = build_hook_server(
+            "codex", scan=lambda frame: detection("injection_detected")
+        )
+        async with Client(server) as client:
+            return await invoke(client, [dict(IMAGE, data="invalid!"), IMAGE])
+
+    assert anyio.run(check)["decision"] == "block"
+
+
+@pytest.mark.parametrize("image_format", ["GIF", "PNG", "WEBP"])
+def test_animations_are_checked_by_their_first_frame(image_format):
+    from io import BytesIO
+
+    from PIL import Image
+
+    animation = BytesIO()
+    Image.new("RGB", (4, 4), "red").save(
+        animation,
+        format=image_format,
+        save_all=True,
+        append_images=[Image.new("RGB", (4, 4), "blue")],
+        lossless=True,
+    )
+    with Image.open(BytesIO(still_image(animation.getvalue()))) as image:
+        assert image.format == "PNG"
+        assert getattr(image, "n_frames", 1) == 1
+        assert image.convert("RGB").getpixel((0, 0)) == (255, 0, 0)
+
+
+def test_still_images_keep_their_original_bytes():
+    from io import BytesIO
+
+    from PIL import Image
+
+    still = BytesIO()
+    Image.new("RGB", (4, 4), "red").save(still, format="PNG")
+    assert still_image(still.getvalue()) == still.getvalue()
+
+
+def test_images_that_arrive_together_queue_for_the_scanner():
+    from mcp import Client
+
+    started = Event()
+    second_sent = Event()
+    calls = []
+
+    def scan(frame):
+        calls.append(frame)
+        started.set()
+        assert second_sent.wait(timeout=5)
+        return detection("no_injection_detected")
+
+    results = []
+
+    async def check():
+        async with Client(build_hook_server("claude", scan=scan)) as client:
+
+            async def send():
+                results.append(await invoke(client, [IMAGE]))
+
+            async with anyio.create_task_group() as tasks:
+                tasks.start_soon(send)
+                assert await anyio.to_thread.run_sync(started.wait, 5)
+                tasks.start_soon(send)
+                await anyio.sleep(0.1)
+                second_sent.set()
+
+    anyio.run(check)
+    assert results == [{}, {}]
+    assert calls == [FRAME, FRAME]
+
+
 @pytest.mark.parametrize("warm_up_fails", [False, True])
 def test_default_hook_warms_models_before_first_image(
     monkeypatch, caplog, warm_up_fails
@@ -182,13 +293,15 @@ def test_default_hook_warms_models_before_first_image(
     assert ("Screenshot model warm-up failed" in caplog.text) is warm_up_fails
 
 
-def test_timeout_and_in_flight_scan_return_explicit_blocks():
+def test_timeout_and_in_flight_scan_let_images_pass():
     from mcp import Client
 
     finish = Event()
     started = Event()
+    calls = []
 
     def scan(frame):
+        calls.append(frame)
         started.set()
         finish.wait()
         return detection("no_injection_detected")
@@ -198,17 +311,10 @@ def test_timeout_and_in_flight_scan_return_explicit_blocks():
             build_hook_server("codex", scan=scan, timeout=0.03)
         ) as client:
             try:
-                first = await invoke(client, [IMAGE])
+                assert await invoke(client, [IMAGE]) == {}
                 assert started.is_set()
-                assert first == {
-                    "decision": "block",
-                    "reason": "VIPI scan timed out. Image withheld.",
-                }
-                second = await invoke(client, [IMAGE])
-                assert second == {
-                    "decision": "block",
-                    "reason": "VIPI is still scanning a previous screenshot. Image withheld.",
-                }
+                assert await invoke(client, [IMAGE]) == {}
+                assert len(calls) == 1
             finally:
                 finish.set()
 
@@ -265,7 +371,10 @@ def test_setup_uses_a_persistent_published_runtime(
     "host, matchers",
     [
         ("codex", ["^mcp__cua_repl__js$"]),
-        ("claude", ["^mcp__computer[-_]use__.*$", "^mcp__Claude_Browser__.*$"]),
+        (
+            "claude",
+            ["^mcp__computer[-_]use__.*$", "^mcp__Claude_Browser__.*$", "^Read$"],
+        ),
     ],
 )
 def test_install_is_idempotent_and_preserves_other_settings(
@@ -312,6 +421,7 @@ def test_install_is_idempotent_and_preserves_other_settings(
     assert registered[SERVER_NAME]["args"] == ["-m", "vipi.cua_hook", "serve", host]
     if host == "codex":
         assert registered[SERVER_NAME]["startup_readiness"] == "connection"
+        assert "required" not in registered[SERVER_NAME]
     hooks = parse(installed[0])["hooks"]["PostToolUse"]
     assert "Bash" in hooks[0]["matcher"]
     assert [group["matcher"] for group in hooks[1:]] == matchers

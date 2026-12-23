@@ -13,8 +13,8 @@ would leave native image views unchecked.
 Register a synchronous `PreToolUse` hook for `view_image` in the local Codex
 configuration. Pass its path and working directory to the existing VIPI MCP
 server. Use the same warmed scan worker, deadline, and detection rules as for
-screenshots. Send Codex an explicit denial for a finding or an incomplete
-check. Allow Codex to open the original path after a completed clean check.
+screenshots. Send Codex an explicit denial for a finding. Otherwise allow
+Codex to open the original path ([ADR 0118](0118-block-images-only-on-a-finding.md)).
 The installer adds the hook on upgrade and the uninstaller removes it.
 
 ## Consequences

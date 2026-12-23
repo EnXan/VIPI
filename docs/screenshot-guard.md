@@ -35,7 +35,7 @@ built-in `computer-use` MCP server in Claude Code. In local Codex sessions,
 VIPI 0.30.1 adds a `PreToolUse` hook for `view_image`. Codex does not expose
 this native tool's image bytes to `PostToolUse`, so VIPI scans the local path
 before Codex opens it. Relative paths resolve against the session working
-directory. The hook denies requests that explicitly target a remote environment.
+directory. Requests that explicitly target a remote environment are not checked.
 A block prevents the tool call. This check covers the local file at scan time.
 Codex opens the path again on allow, so it assumes the file stays unchanged
 through the tool call.
@@ -51,18 +51,32 @@ checks. Image bytes and OCR text are kept in memory. The server warms both
 models on a synthetic image at startup. A screenshot received during warm-up
 waits within the normal scan deadline.
 
-A finding, incomplete scan or VIPI scan timeout returns a text replacement.
+Starting in VIPI 0.31.0, the guard also checks image files that Claude Code
+opens with its `Read` tool. It scans the image Claude is about to receive, also
+when the file name has no image extension. Text files pass through without a
+scan. Images inside PDF files are not checked. Run
+`vipi setup --computer-use claude` or `vipi update` to add the hook to an
+existing installation.
+
+**VIPI blocks an image only when it finds a prompt injection.** The client then
+gets a short text instead. An image that VIPI cannot read or finish checking
+passes, and the server logs a warning. Animated images are checked by their
+first frame, the only one Claude uses.
+
 VIPI allows 55 seconds for one tool result, including all of its image blocks.
+Images that arrive together are scanned one after another within that time.
 The host hook allows 60 seconds to leave five seconds for dispatch and delivery.
-If the MCP connection or handler itself fails, the tested clients can still
-forward the original result. The hook covers the matched tool results.
+
+Images also pass when the VIPI server is not running or, in Codex, when its
+hooks are not trusted. Images from other MCP servers are not checked.
 Detection quality on full Computer Use sessions still needs evaluation.
 See [ADR 0108](../adr-code/0108-computer-use-screenshot-hooks.md).
 
 ### Show blocks in Claude Code
 
 The optional `vipi-screenshot-warning` plugin shows **⚠ VIPI — Screenshot blocked**
-above the prompt when VIPI withholds an image. The warning stays visible until
+above the prompt when VIPI withholds a screenshot, and **⚠ VIPI — Image blocked**
+for an image file. The warning stays visible until
 the next turn. It works in local Claude Code terminal sessions and in the Claude
 Desktop **Code** tab when Claude Code can run the plugin's settings-event hook.
 
@@ -81,7 +95,8 @@ Desktop **Code** tab when Claude Code can run the plugin's settings-event hook.
 
    For an existing installation, run `claude plugin marketplace update vipi`
    and `claude plugin update vipi-screenshot-warning@vipi --scope user`.
-   Browser warnings require plugin version 0.2.0 or later. Start a fresh
+   Browser warnings require plugin version 0.2.0 or later, image file
+   warnings 0.3.0. Start a fresh
    local session in the desktop app's **Code** tab to use the built-in browser.
 
 The plugin uses Claude Code [mods](https://code.claude.com/docs/en/plugins/mods/overview),
@@ -102,7 +117,7 @@ user profile.
 
 ```bash
 vipi update
-vipi update --version 0.30.1
+vipi update --version 0.31.0
 ```
 
 The exact release pins the marketplace to the matching VIPI GitHub tag, which
@@ -139,9 +154,9 @@ organization plugin installations remain under the control of their owners.
 ## Capture and scan the main display manually
 
 The local MCP tool `guarded_screenshot` captures the main display and runs
-VIPI's full local Speed scan with d1. A completed scan without a finding
-returns the original PNG. A finding, capture failure or incomplete scan
-returns a short status without image bytes or extracted text.
+VIPI's full local Speed scan with d1. It returns the
+original PNG unless the scan finds a prompt injection. A finding or a capture
+failure returns a short status without image bytes or extracted text.
 
 ### Set up the manual macOS tool
 

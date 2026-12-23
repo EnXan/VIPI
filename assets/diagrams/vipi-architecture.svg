@@ -1,6 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1040 440" role="img" aria-labelledby="title desc">
   <title id="title">VIPI package boundaries</title>
-  <desc id="desc">CLI files, captured MCP screenshots and screenshots from host hooks use the shared scanner. Host hooks cover Computer Use and the built-in browser in Claude Desktop Code. The CLI returns a report and exit code. The manual MCP tool returns the PNG or a text status. The host hook is set up from PyPI, warms its models at startup and returns a delivery decision. Cloud detection can also receive the input raster directly. Research tools import the product package.</desc>
+  <desc id="desc">CLI files, captured MCP screenshots and screenshots from host hooks use the shared scanner. Host hooks cover Computer Use, the built-in browser in Claude Desktop Code and local image files opened in Codex or Claude Code. The CLI returns a report and exit code. The manual MCP tool returns the PNG or a text status. The host hook is set up from PyPI, warms its models at startup and returns a delivery decision. Cloud detection can also receive the input raster directly. Research tools import the product package.</desc>
   <defs>
     <style>
       .bg { fill: #FFFFFF; stroke: rgba(11,12,16,.12); }

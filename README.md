@@ -73,8 +73,9 @@ claude plugin install vipi-screenshot-warning@vipi --scope user
 ```
 
 Restart Claude Desktop and start a local session in the **Code** tab. VIPI
-checks Computer Use and built-in browser screenshots. The optional plugin shows
-**⚠ VIPI — Screenshot blocked** above the input. [Screenshot guard details](docs/screenshot-guard.md)
+checks Computer Use and built-in browser screenshots and image files opened with
+`Read`. The optional plugin shows **⚠ VIPI — Screenshot blocked** or **⚠ VIPI —
+Image blocked** above the input. [Screenshot guard details](docs/screenshot-guard.md)
 
 #### Update
 
@@ -83,7 +84,7 @@ vipi update
 ```
 
 This updates the uv-installed CLI, configured screenshot guards, and the
-user-installed Claude warning plugin. Use `vipi update --version 0.30.1` to
+user-installed Claude warning plugin. Use `vipi update --version 0.31.0` to
 select a release and its matching plugin. For older unpinned uv installations,
 run `uv tool upgrade vipi-scanner` once to get the `update` command. Restart the
 clients after updating.

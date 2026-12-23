@@ -5,7 +5,7 @@
   "plugins": [
     {
       "name": "vipi-screenshot-warning",
-      "description": "Show a native warning for screenshots blocked by VIPI.",
+      "description": "Show a native warning for images blocked by VIPI.",
       "source": "./plugins/claude-screenshot-warning"
     }
   ]

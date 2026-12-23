@@ -72,7 +72,7 @@ Temporary planning and review queues belong in `.llm-plans/`.
 | [0099](0099-dataset-sync-moves-the-pin.md) | An entry already on `main` in your version is no conflict; **Sync with main** replays your dataset changes onto `main` field by field, fetches new images and moves the pin in `research/dataset.json`; revises the conflict rule of ADR 0056 |
 | [0100](0100-editor-adds-to-the-dataset.md) | **Add to dataset** in the Editor writes the image into `research/dataset` as an unreviewed entry with the editor's label, known obfuscation and visible text as OCR reference; a dialog asks for the content type and confirms source and license |
 | [0101](0101-svg-inputs-and-content-credentials.md) | SVG source and safe rendering, with structured text from embedded C2PA manifests (replaces 0078, amends 0003 and 0071) |
-| [0102](0102-guarded-macos-screenshots.md) | Local MCP screenshot capture releases the original PNG after a completed Speed scan with no finding |
+| [0102](0102-guarded-macos-screenshots.md) | Local MCP screenshot capture releases the original PNG unless the Speed scan has a finding |
 | [0103](0103-one-benchmark-worker-per-configuration.md) | One benchmark worker per configuration instead of a new local worker every four images (amends 0046) |
 | [0104](0104-pytorch-2-15-for-mps-graph-cache.md) | PyTorch 2.15 so that `torch.mps.empty_cache()` also releases per-shape MPS graphs (amends 0080) |
 | [0105](0105-8-bit-mlx-d1-on-apple-silicon.md) | Prepared local d1 on Apple Silicon uses the pinned 8-bit MLX export in a separate offline worker |
@@ -85,6 +85,8 @@ Temporary planning and review queues belong in `.llm-plans/`.
 | [0114](0114-update-vipi-and-host-integrations.md) | Update the uv-installed CLI, configured screenshot guards and the Claude warning plugin together |
 | [0115](0115-uninstall-vipi-and-host-integrations.md) | Remove VIPI-owned registrations, runtimes, and caches, with explicit removal of saved scan runs |
 | [0116](0116-codex-local-image-guard.md) | Check local Codex `view_image` requests with the existing screenshot scanner before they run |
+| [0117](0117-claude-read-image-guard.md) | Check image files opened with Claude Code's `Read` by scanning the tool result, and queue images that arrive together (amends 0108) |
+| [0118](0118-block-images-only-on-a-finding.md) | Screenshot guards block only images with a finding; unchecked images pass (amends 0102, 0108 and 0116) |
 
 When revising an agreed decision, write its replacement with a summary of the
 old ADR (identifier, decision, rationale and reason for revision), then delete

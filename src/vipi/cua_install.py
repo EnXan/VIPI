@@ -98,7 +98,6 @@ def _server_config(client):
         config["env"] = {"XDG_CACHE_HOME": os.environ["XDG_CACHE_HOME"]}
     if client == "codex":
         config.update(
-            required=True,
             startup_readiness="connection",
             tool_timeout_sec=HOST_TIMEOUT,
         )
@@ -113,13 +112,21 @@ def _register_server(servers, client):
     if existing is None:
         servers[SERVER_NAME] = config
     elif existing.get("args") == config["args"]:
+        # Releases before 0.31.0 kept Codex from starting without the guard.
+        existing.pop("required", None)
         existing.update(config)
     else:
         raise ValueError(f"The MCP server name {SERVER_NAME!r} is already in use.")
 
 
 def _register_hook(
-    config, matcher, *, event="PostToolUse", tool=TOOL_NAME, arguments=None
+    config,
+    matcher,
+    *,
+    event="PostToolUse",
+    tool=TOOL_NAME,
+    arguments=None,
+    status="Checking screenshot with VIPI",
 ):
     groups = config.setdefault("hooks", {}).setdefault(event, [])
     handler = {
@@ -130,7 +137,7 @@ def _register_hook(
         if arguments is None
         else arguments,
         "timeout": HOST_TIMEOUT,
-        "statusMessage": "Checking screenshot with VIPI",
+        "statusMessage": status,
     }
     for group in groups:
         if group.get("matcher") == matcher:
@@ -187,6 +194,8 @@ def _configure_claude():
     _register_server(mcp.setdefault("mcpServers", {}), "claude")
     _register_hook(settings, "^mcp__computer[-_]use__.*$")
     _register_hook(settings, "^mcp__Claude_Browser__.*$")
+    # Read opens images by content, so its results are matched, not file names.
+    _register_hook(settings, "^Read$", status="Checking opened file with VIPI")
     return [
         (mcp_path, json.dumps(mcp, indent=2) + "\n", mcp_original),
         (settings_path, json.dumps(settings, indent=2) + "\n", settings_original),
