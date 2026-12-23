@@ -98,7 +98,6 @@ def _server_config(client):
         config["env"] = {"XDG_CACHE_HOME": os.environ["XDG_CACHE_HOME"]}
     if client == "codex":
         config.update(
-            required=True,
             startup_readiness="connection",
             tool_timeout_sec=HOST_TIMEOUT,
         )
@@ -113,6 +112,8 @@ def _register_server(servers, client):
     if existing is None:
         servers[SERVER_NAME] = config
     elif existing.get("args") == config["args"]:
+        # Releases before 0.31.0 kept Codex from starting without the guard.
+        existing.pop("required", None)
         existing.update(config)
     else:
         raise ValueError(f"The MCP server name {SERVER_NAME!r} is already in use.")

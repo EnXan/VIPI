@@ -18,17 +18,17 @@ and [Wolf Defender](0087-wolf-defender-replaces-prompt-guard.md).
 Register one local stdio MCP server and one synchronous `PostToolUse` handler
 for the selected host. The handler passes the existing tool result JSON.
 The server processes inline image blocks and returns a host-specific
-replacement for findings and scan failures. Its result contains no OCR text.
-Codex requires a live VIPI connection at session startup and retains its
-normal hook review process.
+replacement for findings only ([ADR 0118](0118-block-images-only-on-a-finding.md)). Its result contains no OCR text.
+Codex starts without a VIPI connection and retains its normal hook review
+process.
 
 Run one native PP-OCRv6 Tiny pass per raster view with Wolf Defender and the
 shared scanner's additional evidence readers. A single in-memory worker keeps
 the OCR engine and detector warm. Images that arrive together queue for it
 within the deadline ([ADR 0117](0117-claude-read-image-guard.md)). While a scan
-that missed its deadline still runs, a new image gets a block response. The 55-second scan deadline leaves five seconds of the
+that missed its deadline still runs, a new image passes without a check. The 55-second scan deadline leaves five seconds of the
 60-second hook window for host dispatch and delivery. A timed-out inference
-may finish in the worker, but its late result cannot release the screenshot.
+may finish in the worker, but its late result is not used.
 
 When the MCP server starts, it queues one synthetic image on the scan worker
 to warm both models. MCP can connect while the models load. A screenshot that
@@ -48,8 +48,7 @@ unmeasured. Hosted providers would require credentials and transmit evidence
 outside the local machine. Separate capture would introduce a second source
 of screenshots and a separate permission.
 
-The scanner returns an explicit block for errors and deadline expiry within
-its process. Host-level hook failure can still forward the original image.
+Images pass on errors, deadline expiry and host-level hook failure.
 The check covers the configured Computer Use tool results and their inline
 images. The first model setup can download the pinned model files.
 

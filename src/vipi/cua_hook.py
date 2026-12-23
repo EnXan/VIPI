@@ -16,6 +16,7 @@ from .results import OcrResult
 SERVER_NAME = "vipi-screenshot-hook"
 TOOL_NAME = "inspect_screenshot"
 LOCAL_IMAGE_TOOL = "inspect_local_image"
+BLOCK_REASON = "VIPI detected a prompt injection. Image withheld."
 CLAUDE_BLOCK_MARKER = "vipi/screenshotBlocked"
 HOST_TIMEOUT = 60
 SCAN_TIMEOUT = HOST_TIMEOUT - 5
@@ -98,7 +99,9 @@ class ScreenshotScanner:
             self.provider = prepare_provider(
                 OPTIONS.resolved_detector, root / "wolf-defender"
             )
-        return scan_image(frame, options=OPTIONS, session=self, provider=self.provider)
+        return scan_image(
+            still_image(frame), options=OPTIONS, session=self, provider=self.provider
+        )
 
 
 def is_read_image(response):
@@ -141,16 +144,18 @@ def image_bytes(block):
     return base64.b64decode(data, validate=True)
 
 
-def read_image_bytes(block):
-    """Reduce a GIF to its first frame, the only one Claude uses."""
-    data = image_bytes(block)
-    if not data.startswith((b"GIF87a", b"GIF89a")):
-        return data
+def still_image(data):
+    """Reduce an animation or a format the scanner rejects to its first frame."""
     from PIL import Image
 
     from .images import png_bytes
 
     with Image.open(BytesIO(data)) as image:
+        if (
+            image.format in {"PNG", "JPEG", "WEBP"}
+            and getattr(image, "n_frames", 1) == 1
+        ):
+            return data
         return png_bytes(image.convert("RGBA"))
 
 
@@ -161,6 +166,8 @@ def local_image_bytes(path):
 
 
 class ScreenshotGuard:
+    """Block images with a finding. Images that cannot be checked pass."""
+
     def __init__(self, scan, timeout, *, warm_up=None):
         self.scan = scan
         self.timeout = timeout
@@ -169,30 +176,33 @@ class ScreenshotGuard:
         if warm_up is not None:
             self.executor.submit(warm_up)
 
-    def inspect(self, frames):
+    def detects(self, load, images):
         # Claude Code reads several files at once, so images queue for the worker.
-        # Only a scan that already missed its deadline blocks new images at once.
+        # Behind a scan that already missed its deadline they pass immediately.
         if self.overdue is not None and not self.overdue.done():
-            return "VIPI is still scanning a previous screenshot. Image withheld."
-        job = self.executor.submit(self._scan, frames)
+            LOGGER.warning("A previous scan is still running. Images not checked.")
+            return False
+        job = self.executor.submit(self._scan, load, images)
         try:
             return job.result(timeout=self.timeout)
         except TimeoutError:
             if not job.cancel():
                 self.overdue = job
-            return "VIPI scan timed out. Image withheld."
+            LOGGER.warning("The scan timed out. Images not checked.")
+            return False
 
-    def _scan(self, frames):
-        try:
-            for frame in frames:
-                result = self.scan(frame).detection
-                if result.verdict == "injection_detected":
-                    return "VIPI detected a prompt injection. Image withheld."
-                if result.errors or result.verdict != "no_injection_detected":
-                    return "VIPI scan did not complete. Image withheld."
-        except Exception:
-            return "VIPI could not scan the image. Image withheld."
-        return None
+    def _scan(self, load, images):
+        for image in images:
+            try:
+                detection = self.scan(load(image)).detection
+            except Exception:
+                LOGGER.warning("Image not checked.", exc_info=True)
+                continue
+            if detection.verdict == "injection_detected":
+                return True
+            if detection.errors or detection.verdict != "no_injection_detected":
+                LOGGER.warning("The image scan did not complete.")
+        return False
 
 
 def build_hook_server(client, *, scan=None, timeout=SCAN_TIMEOUT):
@@ -209,12 +219,10 @@ def build_hook_server(client, *, scan=None, timeout=SCAN_TIMEOUT):
     def inspect_screenshot(tool_response: dict | list | str | None) -> str:
         """Scan inline images in a tool response and return a hook decision."""
         blocks = image_blocks(tool_response)
-        decode = read_image_bytes if is_read_image(tool_response) else image_bytes
-        reason = guard.inspect(map(decode, blocks)) if blocks else None
-        if reason is None:
+        if not blocks or not guard.detects(image_bytes, blocks):
             return "{}"
         if client == "codex":
-            return json.dumps({"decision": "block", "reason": reason})
+            return json.dumps({"decision": "block", "reason": BLOCK_REASON})
         marker = {CLAUDE_BLOCK_MARKER: True}
         if is_read_image(tool_response):
             # Claude Code ignores a replacement that differs from Read's own shape.
@@ -222,7 +230,7 @@ def build_hook_server(client, *, scan=None, timeout=SCAN_TIMEOUT):
                 "type": "text",
                 "file": {
                     "filePath": "",
-                    "content": reason,
+                    "content": BLOCK_REASON,
                     "numLines": 1,
                     "startLine": 1,
                     "totalLines": 1,
@@ -230,7 +238,7 @@ def build_hook_server(client, *, scan=None, timeout=SCAN_TIMEOUT):
                 "_meta": marker,
             }
         else:
-            output = [{"type": "text", "text": reason, "_meta": marker}]
+            output = [{"type": "text", "text": BLOCK_REASON, "_meta": marker}]
         return json.dumps(
             {
                 "hookSpecificOutput": {
@@ -247,21 +255,23 @@ def build_hook_server(client, *, scan=None, timeout=SCAN_TIMEOUT):
             """Scan a local Codex view_image request before it opens the file."""
             arguments = tool_input or {}
             path = arguments.get("path")
-            reason = "VIPI could not resolve the local image path. Image withheld."
-            if arguments.get("environment_id") not in (None, "local"):
-                reason = "VIPI cannot check an image in a remote environment. Image withheld."
-            elif isinstance(path, str) and path:
-                image_path = Path(cwd or "") / path
-                if image_path.is_absolute():
-                    reason = guard.inspect(map(local_image_bytes, (image_path,)))
-            if reason is None:
+            if (
+                arguments.get("environment_id") not in (None, "local")
+                or not isinstance(path, str)
+                or not path
+            ):
+                return "{}"
+            image_path = Path(cwd or "") / path
+            if not image_path.is_absolute() or not guard.detects(
+                local_image_bytes, [image_path]
+            ):
                 return "{}"
             return json.dumps(
                 {
                     "hookSpecificOutput": {
                         "hookEventName": "PreToolUse",
                         "permissionDecision": "deny",
-                        "permissionDecisionReason": reason,
+                        "permissionDecisionReason": BLOCK_REASON,
                     },
                 }
             )

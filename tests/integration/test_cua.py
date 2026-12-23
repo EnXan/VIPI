@@ -16,8 +16,8 @@ from vipi.cua import build_server
     [
         ("clean", None, False),
         ("finding", "VIPI detected a prompt injection. Screenshot withheld.", False),
-        ("incomplete", "VIPI scan incomplete. Screenshot withheld.", True),
-        ("invalid", "VIPI scan failed. Screenshot withheld.", True),
+        ("incomplete", None, False),
+        ("invalid", None, False),
         (
             "capture_failure",
             "VIPI could not capture the display. Check macOS screen recording access.",
@@ -57,7 +57,9 @@ def test_guarded_screenshot(
     if expected_text is None:
         assert content.type == "image"
         assert content.mime_type == "image/png"
-        assert base64.b64decode(content.data) == png
+        assert base64.b64decode(content.data) == (
+            b"untrusted invalid frame" if outcome == "invalid" else png
+        )
     else:
         assert content.type == "text"
         assert expected_text in content.text

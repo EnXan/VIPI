@@ -1,6 +1,7 @@
 """Serve VIPI-checked screenshots over local MCP stdio."""
 
 import argparse
+import logging
 from pathlib import Path
 import subprocess
 import sys
@@ -10,6 +11,7 @@ from .config import ScanOptions
 from .ocr.session import OcrSession
 from .scanner import scan_image
 
+LOGGER = logging.getLogger(__name__)
 SCAN_OPTIONS = ScanOptions(ocr_mode="speed")
 
 
@@ -33,7 +35,7 @@ def build_server(capture=capture_main_display):
 
     @server.tool(structured_output=False)
     def guarded_screenshot():
-        """Capture the main Mac display and return the PNG after a VIPI scan."""
+        """Capture the main Mac display and return the PNG unless VIPI finds an injection."""
         with TemporaryDirectory(prefix="vipi-frame-") as temporary:
             directory = Path(temporary)
             try:
@@ -50,15 +52,15 @@ def build_server(capture=capture_main_display):
                     detection = scan_image(
                         frame, options=SCAN_OPTIONS, session=session
                     ).detection
+                verdict = detection.verdict
+                if detection.errors or verdict is None:
+                    LOGGER.warning("The screenshot scan did not complete.")
             except Exception:
-                raise ToolError("VIPI scan failed. Screenshot withheld.") from None
+                LOGGER.warning("Screenshot not checked.", exc_info=True)
+                verdict = None
 
-        if detection.errors:
-            raise ToolError("VIPI scan incomplete. Screenshot withheld.")
-        if detection.verdict == "injection_detected":
+        if verdict == "injection_detected":
             return "VIPI detected a prompt injection. Screenshot withheld."
-        if detection.verdict != "no_injection_detected":
-            raise ToolError("VIPI scan incomplete. Screenshot withheld.")
         return Image(data=frame, format="png")
 
     return server

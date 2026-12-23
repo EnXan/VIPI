@@ -26,14 +26,7 @@ Results without an image pass through without a scan.
 
 Queue images that arrive together within the 55-second deadline. ADR 0108
 blocked a new image while the worker was busy, which would withhold harmless
-files that Claude opens in parallel. The immediate block remains while a scan
-that missed its deadline still runs.
-
-Check a GIF by its first frame, because
-[Claude uses only that frame](https://platform.claude.com/docs/en/build-with-claude/vision).
-
-An unavailable guard does not block images. The maintainer decided this because
-blocking would interrupt normal work whenever the guard fails.
+files that Claude opens in parallel.
 
 ## Alternatives and consequences
 
@@ -44,12 +37,11 @@ blocking would interrupt normal work whenever the guard fails.
 
 Every `Read` result now goes to the local VIPI server. A small text file took
 26 ms in the test. At session start, `Read` waits until the server is connected.
-Animated PNG and WebP files are withheld as for screenshots. PDF pages and
-images from other MCP servers remain unchecked.
+PDF pages and images from other MCP servers remain unchecked.
 
 ## Validation boundary
 
-Tests cover the `Read` result shape, GIF frames, queued images and the plugin
+Tests cover the `Read` result shape, queued images and the plugin
 warning. Claude Code 2.1.357 on Linux with real models and a stub Messages API
 withheld attack images, including one without an extension and one among four
 parallel reads, and passed harmless images and text. The Claude Desktop **Code**
